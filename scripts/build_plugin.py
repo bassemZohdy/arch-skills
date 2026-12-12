@@ -28,7 +28,7 @@ import build_packages  # noqa: E402
 
 ROOT = build_packages.ROOT
 PLUGINS = ROOT / "plugins"
-PLUGIN_VERSION = "0.2.0"  # bump on every change to a generated plugin; Codex caches installs by it
+PLUGIN_VERSION = "0.2.1"  # bump on every change to a generated plugin; Codex caches installs by it
 REPO = "https://github.com/bassemZohdy/arch-skills"
 EDITIONS = {
     "arch-skills": {
@@ -125,9 +125,10 @@ def generate(destination: Path, name: str = "arch-skills") -> None:
         target = destination / folder
         target.mkdir(parents=True)
         (target / "plugin.json").write_text(manifest(name, edition["description"], codex), encoding="utf-8", newline="\n")
-    # The plugin directory requires a README and a listing icon inside the plugin folder.
+    # The plugin directory requires a README inside the plugin folder. It refuses image and font
+    # files it cannot check ("Images or fonts that can't be checked"), so the listing icon
+    # (assets/plugin-icon.png) is uploaded on the portal's Listing tab instead of shipped here.
     shutil.copyfile(ROOT / edition["readme"], destination / "README.md")
-    shutil.copyfile(ROOT / "assets/plugin-icon.png", destination / ".claude-plugin/icon.png")
 
 
 def digest(root: Path) -> dict:
