@@ -11,7 +11,7 @@ separate skills.
 
 ## What the plugin runs
 
-Nothing. The plugin is Markdown instructions, templates, JSON schemas and one icon. It has no
+Nothing. The plugin is Markdown instructions, templates and JSON schemas. It has no
 scripts, hooks, MCP servers, network access or background processes. Deterministic checks are not
 available in this edition, so results are provisional analysis. The full edition, `arch-skills`,
 adds the Python helpers and the `arch-evaluate` skill for process evaluation.
