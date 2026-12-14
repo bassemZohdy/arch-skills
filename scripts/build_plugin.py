@@ -28,12 +28,14 @@ import build_packages  # noqa: E402
 
 ROOT = build_packages.ROOT
 PLUGINS = ROOT / "plugins"
-PLUGIN_VERSION = "0.2.1"  # bump on every change to a generated plugin; Codex caches installs by it
+PLUGIN_VERSION = "0.3.0"  # bump on every change to a generated plugin; Codex caches installs by it
 REPO = "https://github.com/bassemZohdy/arch-skills"
 EDITIONS = {
     "arch-skills": {
         "skills": None,  # all default entry points
         "strip_scripts": False,
+        "slim": False,
+        "links": True,
         "readme": "assets/plugin-readme.md",
         "description": ("Software architecture skills: end-to-end architecture design orchestration, "
                         "process evaluation, and design review with 30+ bundled specialist modules "
@@ -42,6 +44,8 @@ EDITIONS = {
     "solution-architecture-skills": {
         "skills": ("arch-orchestrator", "arch-review"),
         "strip_scripts": True,
+        "slim": True,  # one shared specialist library, instructions only (the directory caps a plugin's text at 500 KiB)
+        "links": False,  # the directory scan refuses web addresses in the plugin folder
         "readme": "assets/plugin-readme-directory.md",
         "description": ("Interview stakeholders, create or update a solution architecture, and review design "
                         "quality with 30+ bundled specialist modules (patterns, quality attributes, security, "
@@ -55,24 +59,32 @@ This edition ships without the Python helper scripts (`scripts/dap*.py`, `valida
 because the plugin directory accepts only text, JSON, YAML and image files. Never run,
 simulate or claim a deterministic check. Where an instruction names a helper script, do the
 check by hand, label the result provisional, and tell the user that the full `arch-skills`
-plugin from https://github.com/bassemZohdy/arch-skills bundles the scripts.
+plugin from the arch-skills repository bundles the scripts.
 
 Diagram templates (`*-templates/*.mmd`, `.puml`, `.drawio`) ship with an added `.txt` suffix for
 the same reason. Drop the `.txt` suffix when you save a template into the user's project.
+
+Specialist modules ship their instructions only. The specialist library is stored once, in the
+`arch-orchestrator` skill, and `package-catalog.json` gives the path of each instruction file.
+Where an instruction names one of its own reference or asset files and that file is missing,
+work from the instruction text, label the result provisional, and say that the full
+`arch-skills` plugin bundles the reference files.
 """
 
 
-def manifest(name, description, codex):
+def manifest(name, description, codex, links=True):
     data = {
         "name": name,
         "version": PLUGIN_VERSION,
         "description": description,
         "author": {"name": "Bassem Zohdy"},
-        "homepage": REPO,
-        "repository": REPO,
         "license": "MIT",
         "keywords": ["architecture", "design-review", "adr", "agent-skills"],
     }
+    if links:
+        order = ("name", "version", "description", "author", "homepage", "repository", "license", "keywords")
+        data = {k: v for k, v in {**data, "homepage": REPO, "repository": REPO}.items()}
+        data = {k: data[k] for k in order}
     if codex:
         data["skills"] = "./skills/"
     return json.dumps(data, indent=2) + "\n"
@@ -101,12 +113,41 @@ def strip_scripts(package: Path) -> None:
                 path.write_bytes(updated)
     entry = package / "SKILL.md"
     entry.write_bytes(entry.read_bytes().rstrip(b"\n") + b"\n" + NOTICE.encode("utf-8"))
+    rewrite_package_manifest(package)
+
+
+def rewrite_package_manifest(package: Path) -> None:
     manifest_path = package / "package-manifest.json"
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
     data["files"] = {p.relative_to(package).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                      for p in sorted(package.rglob("*"), key=lambda q: q.relative_to(package).as_posix())
                      if p.is_file() and p != manifest_path}
     manifest_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+LIBRARY_HOLDER = "arch-orchestrator"
+
+
+def slim_specialists(skills_dir: Path) -> None:
+    """Keep one specialist library (instructions only) in LIBRARY_HOLDER; the other skills point at it."""
+    holder = skills_dir / LIBRARY_HOLDER
+    for module in sorted((holder / "references/specialists").iterdir()):
+        for item in sorted(module.iterdir()):
+            if item.name == "instructions.md":
+                continue
+            shutil.rmtree(item) if item.is_dir() else item.unlink()
+    catalog = json.loads((holder / "package-catalog.json").read_text(encoding="utf-8"))
+    for entry in catalog.values():
+        entry.pop("resource_root", None)
+    (holder / "package-catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8", newline="\n")
+    for skill in sorted(p for p in skills_dir.iterdir() if p.is_dir() and p.name != LIBRARY_HOLDER):
+        shutil.rmtree(skill / "references/specialists")
+        listed = json.loads((skill / "package-catalog.json").read_text(encoding="utf-8"))
+        shared = {name: {"instructions": (f"../{LIBRARY_HOLDER}/references/specialists/{name}/instructions.md"
+                                          if name != LIBRARY_HOLDER else f"../{LIBRARY_HOLDER}/SKILL.md")} for name in listed}
+        (skill / "package-catalog.json").write_text(json.dumps(shared, indent=2) + "\n", encoding="utf-8", newline="\n")
+    for skill in sorted(p for p in skills_dir.iterdir() if p.is_dir()):
+        rewrite_package_manifest(skill)
 
 
 def generate(destination: Path, name: str = "arch-skills") -> None:
@@ -121,10 +162,12 @@ def generate(destination: Path, name: str = "arch-skills") -> None:
             shutil.copytree(packages / skill, destination / "skills" / skill)
             if edition["strip_scripts"]:
                 strip_scripts(destination / "skills" / skill)
+        if edition["slim"]:
+            slim_specialists(destination / "skills")
     for folder, codex in ((".claude-plugin", False), (".codex-plugin", True)):
         target = destination / folder
         target.mkdir(parents=True)
-        (target / "plugin.json").write_text(manifest(name, edition["description"], codex), encoding="utf-8", newline="\n")
+        (target / "plugin.json").write_text(manifest(name, edition["description"], codex, edition["links"]), encoding="utf-8", newline="\n")
     # The plugin directory requires a README inside the plugin folder. It refuses image and font
     # files it cannot check ("Images or fonts that can't be checked"), so the listing icon
     # (assets/plugin-icon.png) is uploaded on the portal's Listing tab instead of shipped here.

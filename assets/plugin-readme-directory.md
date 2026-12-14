@@ -25,5 +25,4 @@ adds the Python helpers and the `arch-evaluate` skill for process evaluation.
 
 ## Source and license
 
-This folder is generated from https://github.com/bassemZohdy/arch-skills with
-`python scripts/build_plugin.py`. Do not edit it by hand. Licensed under MIT, see `LICENSE`.
+This folder is generated from the arch-skills repository. Do not edit it by hand. Licensed under MIT, see `LICENSE`.

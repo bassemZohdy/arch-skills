@@ -1,142 +1,107 @@
 {
   "arch-accessibility": {
-    "instructions": "references/specialists/arch-accessibility/instructions.md",
-    "resource_root": "references/specialists/arch-accessibility"
+    "instructions": "../arch-orchestrator/references/specialists/arch-accessibility/instructions.md"
   },
   "arch-ai": {
-    "instructions": "references/specialists/arch-ai/instructions.md",
-    "resource_root": "references/specialists/arch-ai"
+    "instructions": "../arch-orchestrator/references/specialists/arch-ai/instructions.md"
   },
   "arch-antipatterns": {
-    "instructions": "references/specialists/arch-antipatterns/instructions.md",
-    "resource_root": "references/specialists/arch-antipatterns"
+    "instructions": "../arch-orchestrator/references/specialists/arch-antipatterns/instructions.md"
   },
   "arch-api": {
-    "instructions": "references/specialists/arch-api/instructions.md",
-    "resource_root": "references/specialists/arch-api"
+    "instructions": "../arch-orchestrator/references/specialists/arch-api/instructions.md"
   },
   "arch-cloud": {
-    "instructions": "references/specialists/arch-cloud/instructions.md",
-    "resource_root": "references/specialists/arch-cloud"
+    "instructions": "../arch-orchestrator/references/specialists/arch-cloud/instructions.md"
   },
   "arch-compliance": {
-    "instructions": "references/specialists/arch-compliance/instructions.md",
-    "resource_root": "references/specialists/arch-compliance"
+    "instructions": "../arch-orchestrator/references/specialists/arch-compliance/instructions.md"
   },
   "arch-cost": {
-    "instructions": "references/specialists/arch-cost/instructions.md",
-    "resource_root": "references/specialists/arch-cost"
+    "instructions": "../arch-orchestrator/references/specialists/arch-cost/instructions.md"
   },
   "arch-data": {
-    "instructions": "references/specialists/arch-data/instructions.md",
-    "resource_root": "references/specialists/arch-data"
+    "instructions": "../arch-orchestrator/references/specialists/arch-data/instructions.md"
   },
   "arch-ddd": {
-    "instructions": "references/specialists/arch-ddd/instructions.md",
-    "resource_root": "references/specialists/arch-ddd"
+    "instructions": "../arch-orchestrator/references/specialists/arch-ddd/instructions.md"
   },
   "arch-decision": {
-    "instructions": "references/specialists/arch-decision/instructions.md",
-    "resource_root": "references/specialists/arch-decision"
+    "instructions": "../arch-orchestrator/references/specialists/arch-decision/instructions.md"
   },
   "arch-devops": {
-    "instructions": "references/specialists/arch-devops/instructions.md",
-    "resource_root": "references/specialists/arch-devops"
+    "instructions": "../arch-orchestrator/references/specialists/arch-devops/instructions.md"
   },
   "arch-diagrams": {
-    "instructions": "references/specialists/arch-diagrams/instructions.md",
-    "resource_root": "references/specialists/arch-diagrams"
+    "instructions": "../arch-orchestrator/references/specialists/arch-diagrams/instructions.md"
   },
   "arch-doc": {
-    "instructions": "references/specialists/arch-doc/instructions.md",
-    "resource_root": "references/specialists/arch-doc"
+    "instructions": "../arch-orchestrator/references/specialists/arch-doc/instructions.md"
   },
   "arch-evaluate": {
-    "instructions": "references/specialists/arch-evaluate/instructions.md",
-    "resource_root": "references/specialists/arch-evaluate"
+    "instructions": "../arch-orchestrator/references/specialists/arch-evaluate/instructions.md"
   },
   "arch-event": {
-    "instructions": "references/specialists/arch-event/instructions.md",
-    "resource_root": "references/specialists/arch-event"
+    "instructions": "../arch-orchestrator/references/specialists/arch-event/instructions.md"
   },
   "arch-features": {
-    "instructions": "references/specialists/arch-features/instructions.md",
-    "resource_root": "references/specialists/arch-features"
+    "instructions": "../arch-orchestrator/references/specialists/arch-features/instructions.md"
   },
   "arch-fitness": {
-    "instructions": "references/specialists/arch-fitness/instructions.md",
-    "resource_root": "references/specialists/arch-fitness"
+    "instructions": "../arch-orchestrator/references/specialists/arch-fitness/instructions.md"
   },
   "arch-frontend": {
-    "instructions": "references/specialists/arch-frontend/instructions.md",
-    "resource_root": "references/specialists/arch-frontend"
+    "instructions": "../arch-orchestrator/references/specialists/arch-frontend/instructions.md"
   },
   "arch-governance": {
-    "instructions": "references/specialists/arch-governance/instructions.md",
-    "resource_root": "references/specialists/arch-governance"
+    "instructions": "../arch-orchestrator/references/specialists/arch-governance/instructions.md"
   },
   "arch-integration": {
-    "instructions": "references/specialists/arch-integration/instructions.md",
-    "resource_root": "references/specialists/arch-integration"
+    "instructions": "../arch-orchestrator/references/specialists/arch-integration/instructions.md"
   },
   "arch-interview": {
-    "instructions": "references/specialists/arch-interview/instructions.md",
-    "resource_root": "references/specialists/arch-interview"
+    "instructions": "../arch-orchestrator/references/specialists/arch-interview/instructions.md"
   },
   "arch-metrics": {
-    "instructions": "references/specialists/arch-metrics/instructions.md",
-    "resource_root": "references/specialists/arch-metrics"
+    "instructions": "../arch-orchestrator/references/specialists/arch-metrics/instructions.md"
   },
   "arch-microservices": {
-    "instructions": "references/specialists/arch-microservices/instructions.md",
-    "resource_root": "references/specialists/arch-microservices"
+    "instructions": "../arch-orchestrator/references/specialists/arch-microservices/instructions.md"
   },
   "arch-migration": {
-    "instructions": "references/specialists/arch-migration/instructions.md",
-    "resource_root": "references/specialists/arch-migration"
+    "instructions": "../arch-orchestrator/references/specialists/arch-migration/instructions.md"
   },
   "arch-observability": {
-    "instructions": "references/specialists/arch-observability/instructions.md",
-    "resource_root": "references/specialists/arch-observability"
+    "instructions": "../arch-orchestrator/references/specialists/arch-observability/instructions.md"
   },
   "arch-orchestrator": {
-    "instructions": "references/specialists/arch-orchestrator/instructions.md",
-    "resource_root": "references/specialists/arch-orchestrator"
+    "instructions": "../arch-orchestrator/SKILL.md"
   },
   "arch-patterns": {
-    "instructions": "references/specialists/arch-patterns/instructions.md",
-    "resource_root": "references/specialists/arch-patterns"
+    "instructions": "../arch-orchestrator/references/specialists/arch-patterns/instructions.md"
   },
   "arch-perf": {
-    "instructions": "references/specialists/arch-perf/instructions.md",
-    "resource_root": "references/specialists/arch-perf"
+    "instructions": "../arch-orchestrator/references/specialists/arch-perf/instructions.md"
   },
   "arch-principles": {
-    "instructions": "references/specialists/arch-principles/instructions.md",
-    "resource_root": "references/specialists/arch-principles"
+    "instructions": "../arch-orchestrator/references/specialists/arch-principles/instructions.md"
   },
   "arch-refactoring": {
-    "instructions": "references/specialists/arch-refactoring/instructions.md",
-    "resource_root": "references/specialists/arch-refactoring"
+    "instructions": "../arch-orchestrator/references/specialists/arch-refactoring/instructions.md"
   },
   "arch-resilience": {
-    "instructions": "references/specialists/arch-resilience/instructions.md",
-    "resource_root": "references/specialists/arch-resilience"
+    "instructions": "../arch-orchestrator/references/specialists/arch-resilience/instructions.md"
   },
   "arch-reverse": {
-    "instructions": "references/specialists/arch-reverse/instructions.md",
-    "resource_root": "references/specialists/arch-reverse"
+    "instructions": "../arch-orchestrator/references/specialists/arch-reverse/instructions.md"
   },
   "arch-security": {
-    "instructions": "references/specialists/arch-security/instructions.md",
-    "resource_root": "references/specialists/arch-security"
+    "instructions": "../arch-orchestrator/references/specialists/arch-security/instructions.md"
   },
   "arch-test": {
-    "instructions": "references/specialists/arch-test/instructions.md",
-    "resource_root": "references/specialists/arch-test"
+    "instructions": "../arch-orchestrator/references/specialists/arch-test/instructions.md"
   },
   "arch-usability": {
-    "instructions": "references/specialists/arch-usability/instructions.md",
-    "resource_root": "references/specialists/arch-usability"
+    "instructions": "../arch-orchestrator/references/specialists/arch-usability/instructions.md"
   }
 }

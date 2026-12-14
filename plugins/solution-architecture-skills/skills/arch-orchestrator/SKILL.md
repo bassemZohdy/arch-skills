@@ -213,7 +213,13 @@ This edition ships without the Python helper scripts (`scripts/dap*.py`, `valida
 because the plugin directory accepts only text, JSON, YAML and image files. Never run,
 simulate or claim a deterministic check. Where an instruction names a helper script, do the
 check by hand, label the result provisional, and tell the user that the full `arch-skills`
-plugin from https://github.com/bassemZohdy/arch-skills bundles the scripts.
+plugin from the arch-skills repository bundles the scripts.
 
 Diagram templates (`*-templates/*.mmd`, `.puml`, `.drawio`) ship with an added `.txt` suffix for
 the same reason. Drop the `.txt` suffix when you save a template into the user's project.
+
+Specialist modules ship their instructions only. The specialist library is stored once, in the
+`arch-orchestrator` skill, and `package-catalog.json` gives the path of each instruction file.
+Where an instruction names one of its own reference or asset files and that file is missing,
+work from the instruction text, label the result provisional, and say that the full
+`arch-skills` plugin bundles the reference files.
