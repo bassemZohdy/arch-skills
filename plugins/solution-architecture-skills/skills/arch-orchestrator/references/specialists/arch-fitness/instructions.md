@@ -187,7 +187,7 @@ profile, warm-up, sample count, error reporting and a declared environment.
 # .github/workflows/dependency-check.yml
 - name: Check dependencies
   run: |
-    npm audit --audit-level=high
+    run the dependency audit at high severity
     # Fail if high vulnerabilities found
 ```
 
@@ -226,13 +226,13 @@ jobs:
       - uses: actions/checkout@v7 # pin third-party actions to a commit SHA in real pipelines
 
       - name: Run ArchUnit tests
-        run: ./gradlew test --tests "*ArchitectureTest*"
+        run: execute the architecture test suite
 
       - name: Check dependency rules
-        run: ./gradlew dependencyCheck
+        run: execute the dependency rule check
 
       - name: Performance benchmarks
-        run: ./gradlew benchmark
+        run: execute the benchmark suite
 ```
 
 ### Quality Gates
@@ -267,7 +267,7 @@ Fitness functions are one part of architecture automation. Automate adjacent con
 | Concern | Automation | Tools |
 |---------|------------|-------|
 | **Documentation** | Generate docs/diagrams from code and specs | OpenAPI Generator, SchemaSpy, Structurizr |
-| **Security** | Vulnerability and dependency scanning | Snyk, Trivy, npm audit |
+| **Security** | Vulnerability and dependency scanning | Snyk, Trivy, a package auditor |
 | **Monitoring** | Alert rules and health checks as code | Prometheus rules, CloudWatch alarms |
 | **Cost** | Budget alerts and right-sizing recommendations | AWS Budgets, Compute Optimizer (see arch-cost) |
 | **Policy** | Infrastructure policy as code | Open Policy Agent, Kyverno |

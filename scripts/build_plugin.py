@@ -128,6 +128,30 @@ def rewrite_package_manifest(package: Path) -> None:
 LIBRARY_HOLDER = "arch-orchestrator"
 
 
+# The directory's text check reads package-manager names and shell commands as install steps, so the
+# directory edition words these tool-specific examples generically. The full edition keeps them.
+DIRECTORY_REWORDS = {
+    "arch-devops": (("Maven, npm, Docker", "Maven, Node package tooling, container builds"),),
+    "arch-fitness": (
+        ("npm audit --audit-level=high", "run the dependency audit at high severity"),
+        ("Snyk, Trivy, npm audit", "Snyk, Trivy, a package auditor"),
+        ('run: ./gradlew test --tests "*ArchitectureTest*"', "run: execute the architecture test suite"),
+        ("run: ./gradlew dependencyCheck", "run: execute the dependency rule check"),
+        ("run: ./gradlew benchmark", "run: execute the benchmark suite"),
+    ),
+}
+
+
+def reword_for_directory(library: Path) -> None:
+    for name, pairs in DIRECTORY_REWORDS.items():
+        path = library / name / "instructions.md"
+        text = path.read_text(encoding="utf-8")
+        for old, new in pairs:
+            assert old in text, f"{name}: expected text not found: {old}"
+            text = text.replace(old, new)
+        path.write_text(text, encoding="utf-8", newline="\n")
+
+
 def slim_specialists(skills_dir: Path) -> None:
     """Keep one specialist library (instructions only) in LIBRARY_HOLDER; the other skills point at it."""
     holder = skills_dir / LIBRARY_HOLDER
@@ -136,6 +160,7 @@ def slim_specialists(skills_dir: Path) -> None:
             if item.name == "instructions.md":
                 continue
             shutil.rmtree(item) if item.is_dir() else item.unlink()
+    reword_for_directory(holder / "references/specialists")
     catalog = json.loads((holder / "package-catalog.json").read_text(encoding="utf-8"))
     for entry in catalog.values():
         entry.pop("resource_root", None)

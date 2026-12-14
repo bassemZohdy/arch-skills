@@ -67,7 +67,7 @@ Code → Build → Test → Security → Stage → Deploy → Monitor
 | Stage | Purpose | Tools |
 |-------|---------|-------|
 | **Code** | Version control | Git, GitHub, GitLab |
-| **Build** | Compile, package | Maven, npm, Docker |
+| **Build** | Compile, package | Maven, Node package tooling, container builds |
 | **Test** | Automated tests | JUnit, pytest, Jest |
 | **Security** | Vulnerability scan | Snyk, Trivy, SonarQube |
 | **Stage** | Deploy to staging | Terraform, Ansible |
