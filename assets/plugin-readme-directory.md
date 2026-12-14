@@ -18,10 +18,7 @@ adds the Python helpers and the `arch-evaluate` skill for process evaluation.
 
 ## Install
 
-```
-/plugin marketplace add bassemZohdy/arch-skills
-/plugin install solution-architecture-skills --marketplace bassemZohdy/arch-skills
-```
+Add it from the directory listing; the host shows the exact steps for your setup.
 
 ## Source and license
 

@@ -93,7 +93,7 @@
     "instructions": "references/specialists/arch-reverse/instructions.md"
   },
   "arch-review": {
-    "instructions": "references/specialists/arch-review/instructions.md"
+    "instructions": "../arch-review/SKILL.md"
   },
   "arch-security": {
     "instructions": "references/specialists/arch-security/instructions.md"

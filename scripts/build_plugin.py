@@ -139,12 +139,25 @@ def slim_specialists(skills_dir: Path) -> None:
     catalog = json.loads((holder / "package-catalog.json").read_text(encoding="utf-8"))
     for entry in catalog.values():
         entry.pop("resource_root", None)
+    # A specialist that ships as a skill of its own is not copied into the library a second time.
+    for name in sorted(catalog):
+        if name != LIBRARY_HOLDER and (skills_dir / name).is_dir():
+            shutil.rmtree(holder / "references/specialists" / name)
+            catalog[name] = {"instructions": f"../{name}/SKILL.md"}
     (holder / "package-catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8", newline="\n")
     for skill in sorted(p for p in skills_dir.iterdir() if p.is_dir() and p.name != LIBRARY_HOLDER):
         shutil.rmtree(skill / "references/specialists")
+        # The framework contract lives once, in LIBRARY_HOLDER; other skills point at it.
+        shutil.rmtree(skill / "framework")
+        entry = skill / "SKILL.md"
+        text = entry.read_text(encoding="utf-8")
+        text = text.replace("read `framework/contribution-contract.md` from that package root",
+                            f"read `../{LIBRARY_HOLDER}/framework/contribution-contract.md`")
+        entry.write_text(text, encoding="utf-8", newline="\n")
         listed = json.loads((skill / "package-catalog.json").read_text(encoding="utf-8"))
-        shared = {name: {"instructions": (f"../{LIBRARY_HOLDER}/references/specialists/{name}/instructions.md"
-                                          if name != LIBRARY_HOLDER else f"../{LIBRARY_HOLDER}/SKILL.md")} for name in listed}
+        shared = {name: {"instructions": (f"../{name}/SKILL.md" if (skills_dir / name).is_dir()
+                                          else f"../{LIBRARY_HOLDER}/references/specialists/{name}/instructions.md")}
+                  for name in listed}
         (skill / "package-catalog.json").write_text(json.dumps(shared, indent=2) + "\n", encoding="utf-8", newline="\n")
     for skill in sorted(p for p in skills_dir.iterdir() if p.is_dir()):
         rewrite_package_manifest(skill)
