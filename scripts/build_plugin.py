@@ -132,6 +132,10 @@ LIBRARY_HOLDER = "arch-orchestrator"
 # directory edition words these tool-specific examples generically. The full edition keeps them.
 DIRECTORY_REWORDS = {
     "arch-devops": (("Maven, npm, Docker", "Maven, Node package tooling, container builds"),),
+    "arch-event": (
+        ("Pin the versions the toolchain supports.", "Record which versions your tools support."),
+        ("**Additive changes** — Add new fields", "**Additive changes** — New optional fields"),
+    ),
     "arch-fitness": (
         ("npm audit --audit-level=high", "run the dependency audit at high severity"),
         ("Snyk, Trivy, npm audit", "Snyk, Trivy, a package auditor"),
