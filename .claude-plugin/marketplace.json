@@ -9,7 +9,7 @@
     },
     {
       "name": "solution-architecture-skills",
-      "source": "./plugins/solution-architecture-skills",
+      "source": "./directory/claude/solution-architecture-skills",
       "description": "Script-free edition for the plugin directory: design orchestration and design review with 30+ bundled specialist modules."
     }
   ]

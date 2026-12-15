@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Generate the installable plugins under plugins/ from the built default packages.
+"""Generate the installable plugins from the built default packages.
 
 Two editions are generated:
 
-- arch-skills: the full plugin (three skills, bundled Python helpers).
-- solution-architecture-skills: a script-free edition for the Claude plugin directory,
-  which accepts only text, JSON, YAML and image files from unverified organizations.
-  It omits arch-evaluate, whose core is the deterministic scripts.
+- arch-skills, in plugins/arch-skills: the full plugin (three skills, bundled Python helpers),
+  the bundle every agent platform installs.
+- solution-architecture-skills, in directory/claude/solution-architecture-skills: a script-free
+  edition for the Claude plugin directory, which accepts only text, JSON, YAML and image files
+  from unverified organizations. It omits arch-evaluate, whose core is the deterministic scripts,
+  and carries the listing links and icon that directory reads.
 
 The plugins ship the built default packages, not the source skills: shared framework
 files and specialist modules are added by scripts/build_packages.py.
@@ -28,6 +30,7 @@ import build_packages  # noqa: E402
 
 ROOT = build_packages.ROOT
 PLUGINS = ROOT / "plugins"
+DIRECTORY = ROOT / "directory" / "claude"  # the Claude plugin directory edition (the listing at claude.ai)
 PLUGIN_VERSION = "0.3.0"  # bump on every change to a generated plugin; Codex caches installs by it
 REPO = "https://github.com/bassemZohdy/arch-skills"
 EDITIONS = {
@@ -45,7 +48,8 @@ EDITIONS = {
         "skills": ("arch-orchestrator", "arch-review"),
         "strip_scripts": True,
         "slim": True,  # one shared specialist library, instructions only (the directory caps a plugin's text at 500 KiB)
-        "links": False,  # the directory scan refuses web addresses in the plugin folder
+        "links": False,  # no web addresses in the text; the Claude manifest alone gets the listing link fields
+        "directory": True,  # written to directory/claude/<name> with the listing links and icon
         "readme": "assets/plugin-readme-directory.md",
         "description": ("Interview stakeholders, create or update a solution architecture, and review design "
                         "quality with 30+ bundled specialist modules (patterns, quality attributes, security, "
@@ -72,7 +76,19 @@ work from the instruction text, label the result provisional, and say that the f
 """
 
 
-def manifest(name, description, codex, links=True):
+LISTING_LINKS = {  # read once by the Claude plugin directory when a listing is created
+    "homepage": REPO,
+    "repository": REPO,
+    "documentationUrl": REPO + "#readme",
+    "supportUrl": REPO + "/issues",
+}
+
+
+def out_dir(name: str) -> Path:
+    return (DIRECTORY if EDITIONS[name].get("directory") else PLUGINS) / name
+
+
+def manifest(name, description, codex, links=True, listing=False):
     data = {
         "name": name,
         "version": PLUGIN_VERSION,
@@ -85,6 +101,8 @@ def manifest(name, description, codex, links=True):
         order = ("name", "version", "description", "author", "homepage", "repository", "license", "keywords")
         data = {k: v for k, v in {**data, "homepage": REPO, "repository": REPO}.items()}
         data = {k: data[k] for k in order}
+    if listing:
+        data.update(LISTING_LINKS)
     if codex:
         data["skills"] = "./skills/"
     return json.dumps(data, indent=2) + "\n"
@@ -209,10 +227,12 @@ def generate(destination: Path, name: str = "arch-skills") -> None:
     for folder, codex in ((".claude-plugin", False), (".codex-plugin", True)):
         target = destination / folder
         target.mkdir(parents=True)
-        (target / "plugin.json").write_text(manifest(name, edition["description"], codex, edition["links"]), encoding="utf-8", newline="\n")
-    # The plugin directory requires a README inside the plugin folder. It refuses image and font
-    # files it cannot check ("Images or fonts that can't be checked"), so the listing icon
-    # (assets/plugin-icon.png) is uploaded on the portal's Listing tab instead of shipped here.
+        listing = bool(edition.get("directory")) and not codex
+        (target / "plugin.json").write_text(manifest(name, edition["description"], codex, edition["links"], listing), encoding="utf-8", newline="\n")
+    if edition.get("directory"):
+        # The directory reads the listing icon from .claude-plugin/icon.png once, when the listing is created.
+        shutil.copyfile(ROOT / "assets/plugin-icon.png", destination / ".claude-plugin" / "icon.png")
+    # The plugin directory requires a README inside the plugin folder.
     shutil.copyfile(ROOT / edition["readme"], destination / "README.md")
 
 
@@ -222,7 +242,7 @@ def digest(root: Path) -> dict:
 
 
 def check(name: str) -> bool:
-    plugin_dir = PLUGINS / name
+    plugin_dir = out_dir(name)
     with tempfile.TemporaryDirectory() as tmp:
         fresh = Path(tmp) / name
         generate(fresh, name)
@@ -235,10 +255,10 @@ def check(name: str) -> bool:
             detail += [f"{rel}: {tag} {line}" for tag, lines, other in (("fresh", fresh_lines, kept_lines), ("committed", kept_lines, fresh_lines))
                        for line in lines if line not in other][:4]
     if want != have:
-        print(f"plugins/{name} is out of date ({len(changed)} files differ, e.g. {changed[:3]}); run python scripts/build_plugin.py")
+        print(f"{plugin_dir.relative_to(ROOT).as_posix()} is out of date ({len(changed)} files differ, e.g. {changed[:3]}); run python scripts/build_plugin.py")
         print("\n".join(detail))
         return False
-    print(f"plugins/{name} matches a fresh build")
+    print(f"{plugin_dir.relative_to(ROOT).as_posix()} matches a fresh build")
     return True
 
 
@@ -250,7 +270,7 @@ def main() -> int:
         results = [check(name) for name in EDITIONS]
         return 0 if all(results) else 1
     for name in EDITIONS:
-        plugin_dir = PLUGINS / name
+        plugin_dir = out_dir(name)
         if plugin_dir.exists():
             shutil.rmtree(plugin_dir)  # generated output only; never touches sources
         plugin_dir.parent.mkdir(parents=True, exist_ok=True)
