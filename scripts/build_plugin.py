@@ -81,6 +81,7 @@ LISTING_LINKS = {  # read once by the Claude plugin directory when a listing is 
     "repository": REPO,
     "documentationUrl": REPO + "#readme",
     "supportUrl": REPO + "/issues",
+    "privacyPolicyUrl": REPO + "/blob/main/PRIVACY.md",
 }
 
 
