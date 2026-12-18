@@ -1,0 +1,53 @@
+# Changelog
+
+Notable changes to this repository. Versions are the `version` of the generated plugin manifests. Entries before this file existed (added 2026-12-18) were written from the commit history.
+
+## [Unreleased]
+
+## [0.3.0] - 2026-12-15
+
+### Changed
+- The Claude plugin directory edition moved from `plugins/solution-architecture-skills` to `directory/claude/solution-architecture-skills`, written by `scripts/build_plugin.py` with the listing links and the icon. `plugins/arch-skills` stays the full plugin for every other platform.
+- The directory edition is instructions only: one shared specialist library and one framework copy, no duplicate `arch-review` specialist and no install lines in its README (about 430 kB). For that directory's word-based text check, its package-manager and build-tool examples are worded generically, two `arch-event` phrases are reworded and its manifest names no web address.
+
+### Added
+- `PRIVACY.md`, linked from the directory edition.
+
+## [0.2.1] - 2026-12-12
+
+### Changed
+- The generated plugins ship no icon image.
+
+## [0.2.0] - 2026-11-26
+
+### Added
+- `arch-reverse` and `arch-interview` specialists, and the architecture review model proposal.
+
+## [0.1.3] - 2026-11-25
+
+### Changed
+- Diagram templates ship as `.txt` in the directory edition.
+
+## [0.1.2] - 2026-11-24
+
+### Added
+- A script-free plugin edition for plugin directories.
+
+### Fixed
+- Plugin editions are generated from an LF checkout with stable, posix-sorted manifest entries, so builds match on Windows and Linux.
+
+## [0.1.1] - 2026-11-24
+
+### Added
+- The generated Claude Code plugin and its marketplace entry, with a README and icon.
+
+## [0.1.0] - 2026-11-07
+
+### Added
+- Claude Code and Codex plugin marketplace manifests.
+
+## Before 0.1.0 (2026-09-19 to 2026-11-06)
+
+- The deterministic architecture process baseline and the portable DAP schema-2 release, with host-neutral skills.
+- The diagram-first architecture skill, conversational interviews in the orchestrator, and `arch-evaluate` calibrated with scorer-grounded scenarios.
+- Automated behavioral scenarios, external link audits, DAP completeness and regression checks, and a source freshness audit.
