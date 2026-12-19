@@ -203,7 +203,7 @@
     "references/specialists/arch-usability/instructions.md": "67caa55567e856c83378e1f455abe15fbe936f2cd789bbf18479fb37627ade7e",
     "references/specialists/arch-usability/references/awesome-architecture.md": "651653cb3c156349f1bfa90f01f4086e1763a9a490aa8983ac5e3c4916f0fe80",
     "references/specialists/arch-usability/references/usability-heuristics.md": "3e011d567102ee343c6831166182a7ad8e7f65166163b78af03e1c14e03e1221",
-    "requirements.txt": "f7a90da5f5914da1b8933aa89cae5657d3bf7079c55d92075520d61702839f5a",
+    "requirements.txt": "55cc9f9203483e138c99bbf129467e5146111fa0e9eaae6f38639678980022e9",
     "scripts/dap/__init__.py": "c2a19bff17871b2e4d63f122cb9387a58d3f5a0a6198841e70b273ac7959a431",
     "scripts/dap/contracts.py": "8b15510cb4eb0e857a8258d3443cc1a9020698ae65f08ee4c3cde204729c2429",
     "scripts/dap/graph.py": "3f52c351a22a764cb0c1c6daeaf1bf478885512f08c2f2f33dbc541a7261ff5a",

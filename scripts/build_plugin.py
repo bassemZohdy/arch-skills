@@ -31,7 +31,7 @@ import build_packages  # noqa: E402
 ROOT = build_packages.ROOT
 PLUGINS = ROOT / "plugins"
 DIRECTORY = ROOT / "directory" / "claude"  # the Claude plugin directory edition (the listing at claude.ai)
-PLUGIN_VERSION = "0.3.0"  # bump on every change to a generated plugin; Codex caches installs by it
+PLUGIN_VERSION = "0.3.1"  # bump on every change to a generated plugin; Codex caches installs by it
 REPO = "https://github.com/bassemZohdy/arch-skills"
 EDITIONS = {
     "arch-skills": {
