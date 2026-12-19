@@ -1,0 +1,16 @@
+{
+  "name": "solution-architecture-skills",
+  "version": "0.3.0",
+  "description": "Interview stakeholders, create or update a solution architecture, and review design quality with 30+ bundled specialist modules (patterns, quality attributes, security, data, integration, decisions, diagrams). Instructions only; no scripts.",
+  "author": {
+    "name": "Bassem Zohdy"
+  },
+  "license": "MIT",
+  "keywords": [
+    "architecture",
+    "design-review",
+    "adr",
+    "agent-skills"
+  ],
+  "skills": "./skills/"
+}

@@ -1,0 +1,107 @@
+{
+  "arch-accessibility": {
+    "instructions": "references/specialists/arch-accessibility/instructions.md"
+  },
+  "arch-ai": {
+    "instructions": "references/specialists/arch-ai/instructions.md"
+  },
+  "arch-antipatterns": {
+    "instructions": "references/specialists/arch-antipatterns/instructions.md"
+  },
+  "arch-api": {
+    "instructions": "references/specialists/arch-api/instructions.md"
+  },
+  "arch-cloud": {
+    "instructions": "references/specialists/arch-cloud/instructions.md"
+  },
+  "arch-compliance": {
+    "instructions": "references/specialists/arch-compliance/instructions.md"
+  },
+  "arch-cost": {
+    "instructions": "references/specialists/arch-cost/instructions.md"
+  },
+  "arch-data": {
+    "instructions": "references/specialists/arch-data/instructions.md"
+  },
+  "arch-ddd": {
+    "instructions": "references/specialists/arch-ddd/instructions.md"
+  },
+  "arch-decision": {
+    "instructions": "references/specialists/arch-decision/instructions.md"
+  },
+  "arch-devops": {
+    "instructions": "references/specialists/arch-devops/instructions.md"
+  },
+  "arch-diagrams": {
+    "instructions": "references/specialists/arch-diagrams/instructions.md"
+  },
+  "arch-doc": {
+    "instructions": "references/specialists/arch-doc/instructions.md"
+  },
+  "arch-evaluate": {
+    "instructions": "references/specialists/arch-evaluate/instructions.md"
+  },
+  "arch-event": {
+    "instructions": "references/specialists/arch-event/instructions.md"
+  },
+  "arch-features": {
+    "instructions": "references/specialists/arch-features/instructions.md"
+  },
+  "arch-fitness": {
+    "instructions": "references/specialists/arch-fitness/instructions.md"
+  },
+  "arch-frontend": {
+    "instructions": "references/specialists/arch-frontend/instructions.md"
+  },
+  "arch-governance": {
+    "instructions": "references/specialists/arch-governance/instructions.md"
+  },
+  "arch-integration": {
+    "instructions": "references/specialists/arch-integration/instructions.md"
+  },
+  "arch-interview": {
+    "instructions": "references/specialists/arch-interview/instructions.md"
+  },
+  "arch-metrics": {
+    "instructions": "references/specialists/arch-metrics/instructions.md"
+  },
+  "arch-microservices": {
+    "instructions": "references/specialists/arch-microservices/instructions.md"
+  },
+  "arch-migration": {
+    "instructions": "references/specialists/arch-migration/instructions.md"
+  },
+  "arch-observability": {
+    "instructions": "references/specialists/arch-observability/instructions.md"
+  },
+  "arch-patterns": {
+    "instructions": "references/specialists/arch-patterns/instructions.md"
+  },
+  "arch-perf": {
+    "instructions": "references/specialists/arch-perf/instructions.md"
+  },
+  "arch-principles": {
+    "instructions": "references/specialists/arch-principles/instructions.md"
+  },
+  "arch-refactoring": {
+    "instructions": "references/specialists/arch-refactoring/instructions.md"
+  },
+  "arch-resilience": {
+    "instructions": "references/specialists/arch-resilience/instructions.md"
+  },
+  "arch-reverse": {
+    "instructions": "references/specialists/arch-reverse/instructions.md"
+  },
+  "arch-review": {
+    "instructions": "../arch-review/SKILL.md"
+  },
+  "arch-security": {
+    "instructions": "references/specialists/arch-security/instructions.md"
+  },
+  "arch-test": {
+    "instructions": "references/specialists/arch-test/instructions.md"
+  },
+  "arch-usability": {
+    "instructions": "references/specialists/arch-usability/instructions.md"
+  }
+}

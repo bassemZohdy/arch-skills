@@ -1,0 +1,17 @@
+{
+  "profile": "default",
+  "name": "arch-review",
+  "public_entry": "SKILL.md",
+  "files": {
+    "LICENSE": "c89dc57801bb7e468af26a792abaaca95532dd6dbe92c2775a71382ae7ff25c0",
+    "SKILL.md": "8c0bf4685273202eb27de8d9c66d2cbef3c94b18b9184cb95fbf636229c8fd64",
+    "assets/review-template.md": "2470cece543589b4aa931d57fa46a1be2c2796943bcfaee125ccfc3e3b2cc783",
+    "package-catalog.json": "6df35191c93046ec388c22910cda443ba0382f67a44a73b66289f85f30236dcb",
+    "references/awesome-architecture.md": "c2c3a18062aab31e7dc0f3bc9b1c0d24954fa196eb1386cf8d20099ec944129b",
+    "references/best-practices.md": "2da1a078d5722a5aa37a5f0ed5ad13a245e60b84cf6123079ff85bf2e11d8cde",
+    "references/design-patterns.md": "78047874247a199d2f394068054c3173634b52e359d608fd4513c1db024a7d5a",
+    "references/quality-attributes.md": "41f02160aa9747a14fda6fb2dfc05e7210dee1191db54c93cb05684390bea749",
+    "references/review-methods.md": "a425e8ef4acec9adb62107d4ff522a681afcd368c17272ff65dd3e86fd64bc97",
+    "references/tech-debt.md": "30f30a4cb5a947c9bb8b4b43379aa43f9083e3c7da3a81a9dc6635c6353bb4a0"
+  }
+}

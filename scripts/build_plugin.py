@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Generate the installable plugins under plugins/ from the built default packages.
+"""Generate the installable plugins from the built default packages.
 
 Two editions are generated:
 
-- arch-skills: the full plugin (three skills, bundled Python helpers).
-- solution-architecture-skills: a script-free edition for the Claude plugin directory,
-  which accepts only text, JSON, YAML and image files from unverified organizations.
-  It omits arch-evaluate, whose core is the deterministic scripts.
+- arch-skills, in plugins/arch-skills: the full plugin (three skills, bundled Python helpers),
+  the bundle every agent platform installs.
+- solution-architecture-skills, in directory/claude/solution-architecture-skills: a script-free
+  edition for the Claude plugin directory, which accepts only text, JSON, YAML and image files
+  from unverified organizations. It omits arch-evaluate, whose core is the deterministic scripts,
+  and carries the listing links and icon that directory reads.
 
 The plugins ship the built default packages, not the source skills: shared framework
 files and specialist modules are added by scripts/build_packages.py.
@@ -28,12 +30,15 @@ import build_packages  # noqa: E402
 
 ROOT = build_packages.ROOT
 PLUGINS = ROOT / "plugins"
-PLUGIN_VERSION = "0.2.0"  # bump on every change to a generated plugin; Codex caches installs by it
+DIRECTORY = ROOT / "directory" / "claude"  # the Claude plugin directory edition (the listing at claude.ai)
+PLUGIN_VERSION = "0.3.0"  # bump on every change to a generated plugin; Codex caches installs by it
 REPO = "https://github.com/bassemZohdy/arch-skills"
 EDITIONS = {
     "arch-skills": {
         "skills": None,  # all default entry points
         "strip_scripts": False,
+        "slim": False,
+        "links": True,
         "readme": "assets/plugin-readme.md",
         "description": ("Software architecture skills: end-to-end architecture design orchestration, "
                         "process evaluation, and design review with 30+ bundled specialist modules "
@@ -42,6 +47,9 @@ EDITIONS = {
     "solution-architecture-skills": {
         "skills": ("arch-orchestrator", "arch-review"),
         "strip_scripts": True,
+        "slim": True,  # one shared specialist library, instructions only (the directory caps a plugin's text at 500 KiB)
+        "links": False,  # no web addresses in the text; the Claude manifest alone gets the listing link fields
+        "directory": True,  # written to directory/claude/<name> with the listing links and icon
         "readme": "assets/plugin-readme-directory.md",
         "description": ("Interview stakeholders, create or update a solution architecture, and review design "
                         "quality with 30+ bundled specialist modules (patterns, quality attributes, security, "
@@ -55,24 +63,47 @@ This edition ships without the Python helper scripts (`scripts/dap*.py`, `valida
 because the plugin directory accepts only text, JSON, YAML and image files. Never run,
 simulate or claim a deterministic check. Where an instruction names a helper script, do the
 check by hand, label the result provisional, and tell the user that the full `arch-skills`
-plugin from https://github.com/bassemZohdy/arch-skills bundles the scripts.
+plugin from the arch-skills repository bundles the scripts.
 
 Diagram templates (`*-templates/*.mmd`, `.puml`, `.drawio`) ship with an added `.txt` suffix for
 the same reason. Drop the `.txt` suffix when you save a template into the user's project.
+
+Specialist modules ship their instructions only. The specialist library is stored once, in the
+`arch-orchestrator` skill, and `package-catalog.json` gives the path of each instruction file.
+Where an instruction names one of its own reference or asset files and that file is missing,
+work from the instruction text, label the result provisional, and say that the full
+`arch-skills` plugin bundles the reference files.
 """
 
 
-def manifest(name, description, codex):
+LISTING_LINKS = {  # read once by the Claude plugin directory when a listing is created
+    "homepage": REPO,
+    "repository": REPO,
+    "documentationUrl": REPO + "#readme",
+    "supportUrl": REPO + "/issues",
+    "privacyPolicyUrl": REPO + "/blob/main/PRIVACY.md",
+}
+
+
+def out_dir(name: str) -> Path:
+    return (DIRECTORY if EDITIONS[name].get("directory") else PLUGINS) / name
+
+
+def manifest(name, description, codex, links=True, listing=False):
     data = {
         "name": name,
         "version": PLUGIN_VERSION,
         "description": description,
         "author": {"name": "Bassem Zohdy"},
-        "homepage": REPO,
-        "repository": REPO,
         "license": "MIT",
         "keywords": ["architecture", "design-review", "adr", "agent-skills"],
     }
+    if links:
+        order = ("name", "version", "description", "author", "homepage", "repository", "license", "keywords")
+        data = {k: v for k, v in {**data, "homepage": REPO, "repository": REPO}.items()}
+        data = {k: data[k] for k in order}
+    if listing:
+        data.update(LISTING_LINKS)
     if codex:
         data["skills"] = "./skills/"
     return json.dumps(data, indent=2) + "\n"
@@ -101,12 +132,83 @@ def strip_scripts(package: Path) -> None:
                 path.write_bytes(updated)
     entry = package / "SKILL.md"
     entry.write_bytes(entry.read_bytes().rstrip(b"\n") + b"\n" + NOTICE.encode("utf-8"))
+    rewrite_package_manifest(package)
+
+
+def rewrite_package_manifest(package: Path) -> None:
     manifest_path = package / "package-manifest.json"
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
     data["files"] = {p.relative_to(package).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                      for p in sorted(package.rglob("*"), key=lambda q: q.relative_to(package).as_posix())
                      if p.is_file() and p != manifest_path}
     manifest_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+LIBRARY_HOLDER = "arch-orchestrator"
+
+
+# The directory's text check reads package-manager names and shell commands as install steps, so the
+# directory edition words these tool-specific examples generically. The full edition keeps them.
+DIRECTORY_REWORDS = {
+    "arch-devops": (("Maven, npm, Docker", "Maven, Node package tooling, container builds"),),
+    "arch-event": (
+        ("Pin the versions the toolchain supports.", "Record which versions your tools support."),
+        ("**Additive changes** — Add new fields", "**Additive changes** — New optional fields"),
+    ),
+    "arch-fitness": (
+        ("npm audit --audit-level=high", "run the dependency audit at high severity"),
+        ("Snyk, Trivy, npm audit", "Snyk, Trivy, a package auditor"),
+        ('run: ./gradlew test --tests "*ArchitectureTest*"', "run: execute the architecture test suite"),
+        ("run: ./gradlew dependencyCheck", "run: execute the dependency rule check"),
+        ("run: ./gradlew benchmark", "run: execute the benchmark suite"),
+    ),
+}
+
+
+def reword_for_directory(library: Path) -> None:
+    for name, pairs in DIRECTORY_REWORDS.items():
+        path = library / name / "instructions.md"
+        text = path.read_text(encoding="utf-8")
+        for old, new in pairs:
+            assert old in text, f"{name}: expected text not found: {old}"
+            text = text.replace(old, new)
+        path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def slim_specialists(skills_dir: Path) -> None:
+    """Keep one specialist library (instructions only) in LIBRARY_HOLDER; the other skills point at it."""
+    holder = skills_dir / LIBRARY_HOLDER
+    for module in sorted((holder / "references/specialists").iterdir()):
+        for item in sorted(module.iterdir()):
+            if item.name == "instructions.md":
+                continue
+            shutil.rmtree(item) if item.is_dir() else item.unlink()
+    reword_for_directory(holder / "references/specialists")
+    catalog = json.loads((holder / "package-catalog.json").read_text(encoding="utf-8"))
+    for entry in catalog.values():
+        entry.pop("resource_root", None)
+    # A specialist that ships as a skill of its own is not copied into the library a second time.
+    for name in sorted(catalog):
+        if name != LIBRARY_HOLDER and (skills_dir / name).is_dir():
+            shutil.rmtree(holder / "references/specialists" / name)
+            catalog[name] = {"instructions": f"../{name}/SKILL.md"}
+    (holder / "package-catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8", newline="\n")
+    for skill in sorted(p for p in skills_dir.iterdir() if p.is_dir() and p.name != LIBRARY_HOLDER):
+        shutil.rmtree(skill / "references/specialists")
+        # The framework contract lives once, in LIBRARY_HOLDER; other skills point at it.
+        shutil.rmtree(skill / "framework")
+        entry = skill / "SKILL.md"
+        text = entry.read_text(encoding="utf-8")
+        text = text.replace("read `framework/contribution-contract.md` from that package root",
+                            f"read `../{LIBRARY_HOLDER}/framework/contribution-contract.md`")
+        entry.write_text(text, encoding="utf-8", newline="\n")
+        listed = json.loads((skill / "package-catalog.json").read_text(encoding="utf-8"))
+        shared = {name: {"instructions": (f"../{name}/SKILL.md" if (skills_dir / name).is_dir()
+                                          else f"../{LIBRARY_HOLDER}/references/specialists/{name}/instructions.md")}
+                  for name in listed}
+        (skill / "package-catalog.json").write_text(json.dumps(shared, indent=2) + "\n", encoding="utf-8", newline="\n")
+    for skill in sorted(p for p in skills_dir.iterdir() if p.is_dir()):
+        rewrite_package_manifest(skill)
 
 
 def generate(destination: Path, name: str = "arch-skills") -> None:
@@ -121,13 +223,18 @@ def generate(destination: Path, name: str = "arch-skills") -> None:
             shutil.copytree(packages / skill, destination / "skills" / skill)
             if edition["strip_scripts"]:
                 strip_scripts(destination / "skills" / skill)
+        if edition["slim"]:
+            slim_specialists(destination / "skills")
     for folder, codex in ((".claude-plugin", False), (".codex-plugin", True)):
         target = destination / folder
         target.mkdir(parents=True)
-        (target / "plugin.json").write_text(manifest(name, edition["description"], codex), encoding="utf-8", newline="\n")
-    # The plugin directory requires a README and a listing icon inside the plugin folder.
+        listing = bool(edition.get("directory")) and not codex
+        (target / "plugin.json").write_text(manifest(name, edition["description"], codex, edition["links"], listing), encoding="utf-8", newline="\n")
+    if edition.get("directory"):
+        # The directory reads the listing icon from .claude-plugin/icon.png once, when the listing is created.
+        shutil.copyfile(ROOT / "assets/plugin-icon.png", destination / ".claude-plugin" / "icon.png")
+    # The plugin directory requires a README inside the plugin folder.
     shutil.copyfile(ROOT / edition["readme"], destination / "README.md")
-    shutil.copyfile(ROOT / "assets/plugin-icon.png", destination / ".claude-plugin/icon.png")
 
 
 def digest(root: Path) -> dict:
@@ -136,7 +243,7 @@ def digest(root: Path) -> dict:
 
 
 def check(name: str) -> bool:
-    plugin_dir = PLUGINS / name
+    plugin_dir = out_dir(name)
     with tempfile.TemporaryDirectory() as tmp:
         fresh = Path(tmp) / name
         generate(fresh, name)
@@ -149,10 +256,10 @@ def check(name: str) -> bool:
             detail += [f"{rel}: {tag} {line}" for tag, lines, other in (("fresh", fresh_lines, kept_lines), ("committed", kept_lines, fresh_lines))
                        for line in lines if line not in other][:4]
     if want != have:
-        print(f"plugins/{name} is out of date ({len(changed)} files differ, e.g. {changed[:3]}); run python scripts/build_plugin.py")
+        print(f"{plugin_dir.relative_to(ROOT).as_posix()} is out of date ({len(changed)} files differ, e.g. {changed[:3]}); run python scripts/build_plugin.py")
         print("\n".join(detail))
         return False
-    print(f"plugins/{name} matches a fresh build")
+    print(f"{plugin_dir.relative_to(ROOT).as_posix()} matches a fresh build")
     return True
 
 
@@ -164,7 +271,7 @@ def main() -> int:
         results = [check(name) for name in EDITIONS]
         return 0 if all(results) else 1
     for name in EDITIONS:
-        plugin_dir = PLUGINS / name
+        plugin_dir = out_dir(name)
         if plugin_dir.exists():
             shutil.rmtree(plugin_dir)  # generated output only; never touches sources
         plugin_dir.parent.mkdir(parents=True, exist_ok=True)

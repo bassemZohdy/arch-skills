@@ -206,3 +206,7 @@ See [CONTRIBUTING](CONTRIBUTING.md) for local checks and package guidance,
 [SUPPORT](SUPPORT.md) for questions, [SECURITY](SECURITY.md) for private
 vulnerability reports and [CODE_OF_CONDUCT](CODE_OF_CONDUCT.md) for community
 expectations.
+
+## Privacy
+
+The skills collect nothing and make no network requests of their own. See the [privacy policy](PRIVACY.md).
