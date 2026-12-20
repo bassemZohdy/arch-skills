@@ -32,6 +32,10 @@ ROOT = build_packages.ROOT
 PLUGINS = ROOT / "plugins"
 DIRECTORY = ROOT / "directory" / "claude"  # the Claude plugin directory edition (the listing at claude.ai)
 PLUGIN_VERSION = "0.3.1"  # bump on every change to a generated plugin; Codex caches installs by it
+# The directory edition has its own version. The Claude plugin directory refuses any text change to a
+# live plugin automatically (a version bump alone counts), so bump this only when that edition's content
+# really changes, and expect an appeal. Rebuilding the full plugin must not move it.
+DIRECTORY_VERSION = "0.3.0"
 REPO = "https://github.com/bassemZohdy/arch-skills"
 EDITIONS = {
     "arch-skills": {
@@ -49,6 +53,7 @@ EDITIONS = {
         "strip_scripts": True,
         "slim": True,  # one shared specialist library, instructions only (the directory caps a plugin's text at 500 KiB)
         "links": False,  # no web addresses in the text; the Claude manifest alone gets the listing link fields
+        "version": DIRECTORY_VERSION,
         "directory": True,  # written to directory/claude/<name> with the listing links and icon
         "readme": "assets/plugin-readme-directory.md",
         "description": ("Interview stakeholders, create or update a solution architecture, and review design "
@@ -89,10 +94,10 @@ def out_dir(name: str) -> Path:
     return (DIRECTORY if EDITIONS[name].get("directory") else PLUGINS) / name
 
 
-def manifest(name, description, codex, links=True, listing=False):
+def manifest(name, description, codex, links=True, listing=False, version=PLUGIN_VERSION):
     data = {
         "name": name,
-        "version": PLUGIN_VERSION,
+        "version": version,
         "description": description,
         "author": {"name": "Bassem Zohdy"},
         "license": "MIT",
@@ -229,7 +234,7 @@ def generate(destination: Path, name: str = "arch-skills") -> None:
         target = destination / folder
         target.mkdir(parents=True)
         listing = bool(edition.get("directory")) and not codex
-        (target / "plugin.json").write_text(manifest(name, edition["description"], codex, edition["links"], listing), encoding="utf-8", newline="\n")
+        (target / "plugin.json").write_text(manifest(name, edition["description"], codex, edition["links"], listing, edition.get("version", PLUGIN_VERSION)), encoding="utf-8", newline="\n")
     if edition.get("directory"):
         # The directory reads the listing icon from .claude-plugin/icon.png once, when the listing is created.
         shutil.copyfile(ROOT / "assets/plugin-icon.png", destination / ".claude-plugin" / "icon.png")
@@ -276,7 +281,7 @@ def main() -> int:
             shutil.rmtree(plugin_dir)  # generated output only; never touches sources
         plugin_dir.parent.mkdir(parents=True, exist_ok=True)
         generate(plugin_dir, name)
-        print(f"wrote {plugin_dir.relative_to(ROOT)} (version {PLUGIN_VERSION})")
+        print(f"wrote {plugin_dir.relative_to(ROOT)} (version {EDITIONS[name].get('version', PLUGIN_VERSION)})")
     return 0
 
 
