@@ -98,14 +98,13 @@ These tasks are not implemented or approved governance policy.
 - Re-verify the dated "no dedicated section" notes in each
   `references/awesome-architecture.md` by hand: the site's section list is rendered
   client-side and could not be checked automatically on 2026-11-06.
-- Dependabot cannot see the inline Mermaid CLI pin in `.github/workflows/diagrams.yml`
-  (documented in `docs/test-automation.md`); track it in a `package.json` if
-  automated bumps are wanted.
 
 ## Diagram rendering coverage
 
-- Run the manually triggered Mermaid renderer workflow and retain successful
-  SVG/report evidence when GitHub can download its headless browser.
+- Done 2026-12-23: the manually triggered Mermaid renderer workflow rendered all 33 sources to SVG
+  with 0 errors (run 51238052074, `diagram-render-results` artifact, kept 14 days). It needed a
+  puppeteer `--no-sandbox` setting because the Ubuntu runners block Chrome's sandbox. The CLI pin now
+  lives in `tools/diagram-renderer/package.json`, so Dependabot tracks it.
 - Add equivalent pinned PlantUML and Draw.io renderer jobs only if those formats
   become required release evidence; the current static inventory covers all
   Mermaid sources.

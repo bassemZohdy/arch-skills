@@ -152,8 +152,9 @@ requiring a renderer. For release evidence, manually trigger the pinned Mermaid
 workflow at [`.github/workflows/diagrams.yml`](../.github/workflows/diagrams.yml).
 The workflow installs its browser and uploads SVGs plus the JSON report; a local
 static pass must not be described as rendered output. The Mermaid CLI version is
-pinned inline in that workflow (`@mermaid-js/mermaid-cli@11.17.0`); Dependabot
-does not track it, so bump it manually when renewing renderer evidence.
+pinned in [`tools/diagram-renderer/package.json`](../tools/diagram-renderer/package.json) and its
+lockfile (`@mermaid-js/mermaid-cli@11.17.0`); Dependabot tracks it there. Re-run the
+workflow after merging a bump to renew the renderer evidence.
 
 ## Custom host adapter protocol
 
