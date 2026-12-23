@@ -17,6 +17,7 @@ diagram evidence remain separate adoption work.
 | Architecture discovery | Added `arch-reverse` and `arch-interview` specialist instructions and routing; behavior requires independent model/host checks | [skill boundaries](skill-boundaries.md) |
 | DAP contracts | Framework 1.0.0, schema 2.0.0, rubric 1.0.0 and evaluator 2.0.2 are implemented and version-checked | [implementation status](dap-implementation-status.md), [records](../framework/records.md) |
 | Deterministic validation | Structural, link, contract, lifecycle, publication and package-isolation checks run offline | `bash run-tests.sh` or `./run-tests.ps1` |
+| Review catalog schema (proposal) | Standalone schema 1.0.0 for reference sources, criteria, rules and decision areas, with an illustrative example; not packaged, not an approved standard, no skill consumes it | `python scripts/review_catalog.py validate review-catalog/examples/illustrative.catalog.json` |
 | Review regressions | Packaged CLI lifecycle, evidence-path validation, archive protection, model-budget drift and current documentation inventory/version checks | `python -m unittest discover -s tests -p 'test_*.py'` |
 | Public routing | The three public entry points can load `arch-diagrams` as a bundled specialist for diagram-first work | [harness compatibility](harness-compatibility.md), [skill boundaries](skill-boundaries.md) |
 | Behavioral scenarios | 339 validated scenarios across 43 manifests (including two new specialist manifests); live model pass rates remain unverified | `python scripts/behavioral.py validate` |

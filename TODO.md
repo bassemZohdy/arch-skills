@@ -12,9 +12,14 @@ persistence and reports. The design is captured in
 [architecture review model](docs/architecture-review-model.md).
 These tasks are not implemented or approved governance policy.
 
-- [ ] **Catalog schema and migration:** create a standalone versioned review
-  reference/rule/decision-option schema. Keep existing DAP `criteria-catalog.json`
-  and its rubric/version unchanged unless a separately tested migration is agreed.
+- [x] **Catalog schema and migration:** done 2026-12-23. The standalone, versioned
+  [review catalog schema](review-catalog/README.md) (sources, criteria, rules, decision
+  areas with neutral options), an illustrative example and `scripts/review_catalog.py`
+  validate it. It stays outside `framework/` and is not packaged, so the plugins and the
+  directory listing are unchanged; the DAP `criteria-catalog.json` (rubric 1.0.0) is
+  untouched and no migration was needed. Moving it into `framework/` waits for a skill that
+  consumes it (plugin rebuild and a directory-listing decision then). Profiles, gates and
+  result contracts remain the later tasks below.
 - [ ] **Reusable architecture knowledge:** curate and validate reference artifact
   categories, evaluation dimensions, decision areas with exclusive options,
   pattern/anti-pattern relationships and source provenance. Avoid pretending

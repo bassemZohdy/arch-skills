@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:arch-skills:review-catalog:schema:1.0.0",
+  "title": "Architecture review catalog, schema 1.0.0 (proposal, not an approved standard)",
+  "description": "Reusable architecture knowledge: reference artifacts, criteria, rules and decision areas with neutral options. Profiles, enforcement levels, quality gates and result envelopes are deliberately out of scope.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "catalog_id", "catalog_version", "status", "title", "description", "sources", "criteria", "rules", "decision_areas"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "catalog_id": { "$ref": "#/$defs/kebabId" },
+    "catalog_version": { "$ref": "#/$defs/semver" },
+    "status": {
+      "description": "Maturity of the catalog content. Only illustrative and proposed content is produced in this repository.",
+      "enum": ["illustrative", "proposed", "approved"]
+    },
+    "title": { "$ref": "#/$defs/text" },
+    "description": { "$ref": "#/$defs/text" },
+    "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
+    "criteria": { "type": "array", "items": { "$ref": "#/$defs/criterion" } },
+    "rules": { "type": "array", "items": { "$ref": "#/$defs/rule" } },
+    "decision_areas": { "type": "array", "items": { "$ref": "#/$defs/decisionArea" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "kebabId": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "refId": { "type": "string", "pattern": "^REF-[0-9]{3,}$" },
+    "criterionId": { "type": "string", "pattern": "^CRIT-[0-9]{3,}$" },
+    "ruleId": { "type": "string", "pattern": "^RULE-[0-9]{3,}$" },
+    "areaId": { "type": "string", "pattern": "^AREA-[0-9]{3,}$" },
+    "optionId": { "type": "string", "pattern": "^OPT-[0-9]{3,}$" },
+    "source": {
+      "description": "A reference artifact. It states provenance, not enforcement.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "classification", "authority", "scope", "version", "provenance"],
+      "properties": {
+        "id": { "$ref": "#/$defs/refId" },
+        "title": { "$ref": "#/$defs/text" },
+        "classification": {
+          "enum": [
+            "external_obligation", "compliance_control", "organization_policy", "technical_standard",
+            "principle", "guideline", "strategy", "roadmap", "reference_architecture", "pattern",
+            "anti_pattern", "scoped_decision", "waiver"
+          ]
+        },
+        "authority": { "enum": ["external", "organization", "community", "project"] },
+        "scope": { "$ref": "#/$defs/text" },
+        "version": { "$ref": "#/$defs/text" },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["locator"],
+          "properties": {
+            "locator": { "$ref": "#/$defs/text" },
+            "retrieved": { "$ref": "#/$defs/date" },
+            "license": { "$ref": "#/$defs/text" }
+          }
+        }
+      }
+    },
+    "criterion": {
+      "description": "An architectural dimension to assess.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "dimension", "description", "source_refs"],
+      "properties": {
+        "id": { "$ref": "#/$defs/criterionId" },
+        "title": { "$ref": "#/$defs/text" },
+        "dimension": {
+          "enum": [
+            "completeness", "consistency", "design_fitness", "security_privacy", "resilience",
+            "performance_scalability", "data", "integration_interoperability",
+            "maintainability_evolution", "deployment_operability", "technology_suitability",
+            "trade_offs", "cost", "risks"
+          ]
+        },
+        "description": { "$ref": "#/$defs/text" },
+        "source_refs": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/refId" } }
+      }
+    },
+    "rule": {
+      "description": "An evidence-testable predicate. Enforcement belongs to evaluation profiles, not to the catalog.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "criterion_id", "statement", "applicability", "evidence", "source_refs", "automatable"],
+      "properties": {
+        "id": { "$ref": "#/$defs/ruleId" },
+        "criterion_id": { "$ref": "#/$defs/criterionId" },
+        "statement": { "$ref": "#/$defs/text" },
+        "applicability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["summary", "conditions"],
+          "properties": {
+            "summary": { "$ref": "#/$defs/text" },
+            "conditions": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+          }
+        },
+        "evidence": {
+          "description": "Evidence that can establish the rule. When no evidence is available the outcome is unknown, never pass: missing evidence does not establish compliance.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/text" }
+        },
+        "source_refs": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/refId" } },
+        "automatable": { "type": "boolean" }
+      }
+    },
+    "decisionArea": {
+      "description": "A facet of architecture with neutral options. An exclusive area accepts one expected option per scoped profile.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "scope", "exclusive", "options"],
+      "properties": {
+        "id": { "$ref": "#/$defs/areaId" },
+        "title": { "$ref": "#/$defs/text" },
+        "scope": { "$ref": "#/$defs/text" },
+        "exclusive": { "type": "boolean" },
+        "options": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/option" } }
+      },
+      "if": { "properties": { "exclusive": { "const": true } }, "required": ["exclusive"] },
+      "then": { "properties": { "options": { "minItems": 2 } } }
+    },
+    "option": {
+      "description": "A neutral choice. Preferences, prohibitions and scores are never stored on an option.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "description"],
+      "properties": {
+        "id": { "$ref": "#/$defs/optionId" },
+        "title": { "$ref": "#/$defs/text" },
+        "description": { "$ref": "#/$defs/text" }
+      }
+    }
+  }
+}
