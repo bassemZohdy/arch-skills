@@ -18,11 +18,17 @@ jobs:
         run: npm install --prefix .cache/diagram-renderer --no-save --ignore-scripts @mermaid-js/mermaid-cli@11.17.0
       - name: Install pinned headless browser
         run: npx --prefix .cache/diagram-renderer puppeteer browsers install chrome-headless-shell
+      - name: Allow the headless browser on the runner
+        # Ubuntu 24.04 runners block unprivileged user namespaces, so Chrome's sandbox cannot start.
+        # This job renders only this repository's own diagram sources on a throwaway runner.
+        run: |
+          mkdir -p .cache
+          echo '{"args": ["--no-sandbox"]}' > .cache/puppeteer-config.json
       - name: Validate and render Mermaid sources
         run: >-
           python scripts/check_diagrams.py
           --output .cache/diagram-results
-          --renderer-command '[".cache/diagram-renderer/node_modules/.bin/mmdc"]'
+          --renderer-command '[".cache/diagram-renderer/node_modules/.bin/mmdc", "-p", ".cache/puppeteer-config.json"]'
       - name: Retain diagram evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
