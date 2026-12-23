@@ -90,14 +90,12 @@ These tasks are not implemented or approved governance policy.
   `SOURCE_AUDIT_MODEL` to a GitHub Models model ID, run the workflow manually with
   `create_issues` off, review `report.json`, then let scheduled runs file issues.
   The model path is covered by offline tests only and has not run against a live endpoint.
-- Recheck the 6 [currently unverified URLs](docs/audits/2026-11-06-link-recheck.json)
-  (private Google Doc, EUR-Lex challenge page, eCFR block redirect, hhs.gov and two
-  iso.org pages) with authorized access or another network; replace the eCFR link
-  once a stable URL is confirmed. Do not treat blocked, rate-limited or timed-out
-  probes as broken links.
-- Re-verify the dated "no dedicated section" notes in each
-  `references/awesome-architecture.md` by hand: the site's section list is rendered
-  client-side and could not be checked automatically on 2026-11-06.
+  Status 2026-12-23: a manual run with the model off (`create_issues` off) covered 82 claims in 62
+  sources with 0 findings; only the model step is still open.
+- Done 2026-12-23: five of the six blocked URLs verified by direct fetch and the dated
+  "no dedicated section" notes re-verified against the source catalog; evidence in
+  [the manual recheck](docs/audits/2026-12-23-manual-source-recheck.md). The private Google Doc
+  stays unverifiable without access (HTTP 401).
 
 ## Diagram rendering coverage
 
