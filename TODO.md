@@ -20,10 +20,19 @@ These tasks are not implemented or approved governance policy.
   untouched and no migration was needed. Moving it into `framework/` waits for a skill that
   consumes it (plugin rebuild and a directory-listing decision then). Profiles, gates and
   result contracts remain the later tasks below.
-- [ ] **Reusable architecture knowledge:** curate and validate reference artifact
-  categories, evaluation dimensions, decision areas with exclusive options,
-  pattern/anti-pattern relationships and source provenance. Avoid pretending
-  this is a complete or normative industry enumeration.
+- [x] **Reusable architecture knowledge:** done 2026-12-23. The proposed
+  [core catalog](review-catalog/catalogs/core.catalog.json) (24 sources, 8 criteria, 17 rules,
+  5 exclusive decision areas, 5 pattern/anti-pattern relationships) and the
+  [taxonomy](review-catalog/taxonomy.md) of classifications, authorities and dimensions.
+  Schema 1.1.0 adds source relationships. Provenance is checked offline: every `https`
+  source is already cited by a skill (so the source audit watches it) and every other one is a
+  repository `urn:arch-skills:` note. It is partial by design: 8 of 14 dimensions have criteria,
+  and it holds no organization-specific obligations, policies or decisions. It stays outside
+  `framework/`, is not packaged and is not an approved standard.
+- [ ] **Extend the core catalog:** add criteria and rules for the six uncovered dimensions
+  (`consistency`, `resilience`, `performance_scalability`, `technology_suitability`, `cost`,
+  `risks`) from sources a skill already cites, and have an architecture domain owner review
+  the rule wording before any catalog is proposed as an organization standard.
 - [ ] **Profile resolver:** organization defaults + scoped profile overrides,
   applicability, single-select expected options per decision area, enforcement
   levels, exceptions and immutable evaluation snapshots. Do not allow profiles

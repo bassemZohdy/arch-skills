@@ -1,6 +1,6 @@
 # Review catalog (proposal)
 
-**Status:** Proposal, not an approved standard. No skill consumes this catalog yet, and the example content is illustrative placeholder data with no real legal applicability or approval.
+**Status:** Proposal, not an approved standard. No skill consumes this catalog yet. The example content is illustrative placeholder data with no real legal applicability or approval. The [core catalog](catalogs/core.catalog.json) is a small curated starting set: it is not exhaustive and not normative.
 
 ## Purpose
 
@@ -24,20 +24,52 @@ A versioned, reusable JSON Schema for architecture knowledge that creation, chan
 
 Missing evidence yields an `unknown` outcome, never a pass. Outcomes are not stored in the catalog.
 
+Schema 1.1.0 adds optional `relationships` between sources (`remedied_by` from an anti-pattern to the pattern that remedies it, and `related_to`). A 1.0.0 catalog stays valid and cannot carry relationships. Edge identity is the `from`, `type` and `to` triple, so relationships have no ids. See the [taxonomy](taxonomy.md) for what every classification, authority, dimension and relationship type means.
+
 ## Files
 
 - `review-catalog.schema.json`: JSON Schema draft 2020-12, `additionalProperties: false` everywhere.
+- `taxonomy.md`: definitions of the schema's enumerated values. A test fails when the schema and this page disagree.
 - `examples/illustrative.catalog.json`: a small illustrative catalog. Topology, interaction model and data ownership are separate decision areas, so event-driven communication does not compete with microservices.
+- `catalogs/core.catalog.json`: the curated starting set, status `proposed`.
+
+## The core catalog
+
+It holds 24 sources, 8 criteria, 17 rules, 5 decision areas (topology, interaction model, data ownership, deployment model, availability topology) and 5 relationships. It is built only from sources that the arch-skills skills already cite, plus the repository's own reference notes. It is a starting point to review and extend, not a complete list of architectural options, standards or obligations.
+
+- **Coverage is partial.** Criteria cover 8 of the 14 dimensions. `consistency`, `resilience`, `performance_scalability`, `technology_suitability`, `cost` and `risks` have no criteria yet. `validate` prints this on every run, so the gaps stay visible.
+- **No organization-specific knowledge.** It holds no external obligations, compliance controls, organization policies, scoped decisions or waivers. Those depend on one organization, so a profile in the consuming application supplies them.
+- **Rules are predicates, not requirements.** Each rule paraphrases guidance that a skill already gives. Its `applicability` says when it can apply, and a profile decides whether it is mandatory, advisory or manual. A source states provenance, not enforcement.
+- **Decision areas stay neutral.** The options carry no preference, so choosing one is a profile decision. Data ownership and topology are separate areas.
+
+### Provenance
+
+For a catalog whose status is `proposed` or `approved`, tests check every source locator offline:
+
+- An `https://` locator must be a URL that a skill already cites, so the existing [source audit](../scripts/source_audit.py) keeps watching it.
+- Any other locator must be `urn:arch-skills:<repo path>[#heading]`, naming a file in this repository and, when given, one of its headings. These mark the repository's own notes, with authority `project`.
+- `urn:example:` placeholders are rejected.
+- Every source must be used by a criterion, a rule or a relationship.
+
+`provenance.retrieved` is the date this session fetched the page and found the expected title or terms. It is not a re-audit of any claim. The two ISO pages block automated fetching, so they carry no `retrieved` date. No source carries a `license`, because none was verified.
 
 ## Validate
 
 ```sh
+python scripts/review_catalog.py validate review-catalog/catalogs/core.catalog.json
 python scripts/review_catalog.py validate review-catalog/examples/illustrative.catalog.json
 ```
 
-Exit code 0 means valid; 1 means invalid or unreadable. Schema errors are listed first. Reference checks then cover duplicate ids across the catalog, rule `criterion_id` links, and `source_refs` links.
+Exit code 0 means valid; 1 means invalid or unreadable. Schema errors are listed first. Reference checks then cover duplicate ids across the catalog, rule `criterion_id` links, `source_refs` links, relationship endpoints and direction, and placeholder locators in a non-illustrative catalog. A successful run prints a second line with the dimensions the criteria cover.
 
-Tests: `python -m unittest discover -s tests -p "test_review_catalog.py"`.
+Tests: `python -m unittest discover -s tests -p "test_review_catalog.py"`. They run every `*.catalog.json` under `review-catalog/`, and none may have status `approved`.
+
+## Adding to the core catalog
+
+1. Cite the source from the skill that relies on it first, so the source audit sees it, or use a `urn:arch-skills:` locator for a repository note.
+2. Fetch the page, confirm what it says, and only then set `provenance.retrieved`.
+3. Write each rule as a predicate that evidence can settle, using the skill's own claim and no stronger.
+4. Bump `catalog_version`, run the validator and the tests.
 
 ## Why it lives outside `framework/`
 
