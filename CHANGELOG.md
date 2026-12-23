@@ -7,7 +7,7 @@ Notable changes to this repository. Versions are the `version` of the generated 
 ### Added
 - Proposed `review-catalog/` schema 1.0.0 for reusable architecture knowledge (reference sources, criteria, rules, decision areas with neutral options), an illustrative example, and `scripts/review_catalog.py` to validate it. Not an approved standard; no skill consumes it yet.
 - Review catalog schema 1.1.0 (backward compatible): optional `relationships` between sources (`remedied_by`, `related_to`), with integrity checks for endpoints and direction, a rejection of placeholder locators outside illustrative catalogs, and a dimension-coverage line on `validate`.
-- `review-catalog/catalogs/core.catalog.json`, a small curated, partial and non-normative starting set (24 sources, 8 criteria, 17 rules, 5 decision areas, 5 relationships), and `review-catalog/taxonomy.md` defining the schema's classifications, authorities and dimensions. Tests check provenance offline against the skills' cited URLs and repository notes. Not packaged; the plugins and the directory listing are unchanged.
+- `review-catalog/catalogs/core.catalog.json`, a small curated, partial and non-normative starting set (37 sources, 14 criteria, 42 rules, 5 decision areas, 5 relationships; version 0.2.0), and `review-catalog/taxonomy.md` defining the schema's classifications, authorities and dimensions. Every one of the 14 review dimensions now has a criterion and a rule, and a test keeps it so; 21 of the 42 rules cite only the repository's own notes, and no domain owner has reviewed the rule wording. Tests check provenance offline against the skills' cited URLs and repository notes. Not packaged; the plugins and the directory listing are unchanged.
 
 ## [0.3.0] - 2026-12-15
 

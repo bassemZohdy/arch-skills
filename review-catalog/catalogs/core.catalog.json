@@ -1,7 +1,7 @@
 {
   "schema_version": "1.1.0",
   "catalog_id": "core-architecture-knowledge",
-  "catalog_version": "0.1.0",
+  "catalog_version": "0.2.0",
   "status": "proposed",
   "title": "Core architecture review knowledge (proposed starting set)",
   "description": "A small curated starting set drawn from the sources that the arch-skills skills already cite, plus the project's own reference notes. It is not exhaustive and not normative: it does not list every architectural option, standard or obligation, it carries no organization policy and no legal applicability, and it is not an approved standard. Whether a rule or a decision area applies, and how strictly, is decided by a profile in the consuming organization, never by this catalog.",
@@ -221,6 +221,123 @@
       "scope": "Architecture shaped so that leaving a vendor is economically impossible without that trade having been a conscious decision",
       "version": "Repository content, no separate version",
       "provenance": { "locator": "urn:arch-skills:skills/arch-antipatterns/references/anti-patterns-catalog.md#vendor-lock-in-as-anti-pattern" }
+    },
+    {
+      "id": "REF-025",
+      "title": "Interaction to Next Paint (INP)",
+      "classification": "guideline",
+      "authority": "community",
+      "scope": "Definition of Interaction to Next Paint, a field metric of how quickly a web page responds to user interactions, with its assessment thresholds",
+      "version": "Unversioned article",
+      "provenance": { "locator": "https://web.dev/articles/inp", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-026",
+      "title": "FinOps Framework",
+      "classification": "guideline",
+      "authority": "community",
+      "scope": "Framework of principles, domains, capabilities and phases for managing the cost and value of technology spend",
+      "version": "Living reference; pin the revision used",
+      "provenance": { "locator": "https://www.finops.org/framework/", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-027",
+      "title": "FinOps Open Cost and Usage Specification (FOCUS)",
+      "classification": "technical_standard",
+      "authority": "community",
+      "scope": "A common format for billing and usage data that lets costs from several providers be normalized and compared",
+      "version": "Pin the adopted version",
+      "provenance": { "locator": "https://focus.finops.org/", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-028",
+      "title": "Resilience engineering guidance (project note)",
+      "classification": "guideline",
+      "authority": "project",
+      "scope": "Failure types, resilience patterns, the difference between placeholder and derived policy settings, recovery verification, chaos experiment preconditions and common pitfalls",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-resilience/SKILL.md" }
+    },
+    {
+      "id": "REF-029",
+      "title": "Performance engineering guidance (project note)",
+      "classification": "guideline",
+      "authority": "project",
+      "scope": "Measurable performance requirements, performance budgets, capacity planning, load testing and caching pitfalls",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-perf/SKILL.md" }
+    },
+    {
+      "id": "REF-030",
+      "title": "Cost optimization guidance (project note)",
+      "classification": "guideline",
+      "authority": "project",
+      "scope": "Comparing cost alternatives over a common basis, justifying optimizations by business value and sequencing commitments after right-sizing",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-cost/SKILL.md" }
+    },
+    {
+      "id": "REF-031",
+      "title": "Architecture review process (project note)",
+      "classification": "guideline",
+      "authority": "project",
+      "scope": "How a review separates confirmed evidence from assumptions and evidence gaps, reconciles contradictions between specialist concerns and reports findings with owner, impact and likelihood",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-review/SKILL.md" }
+    },
+    {
+      "id": "REF-032",
+      "title": "Architecture description consistency principle (project note)",
+      "classification": "guideline",
+      "authority": "project",
+      "scope": "The views of one architecture description should be consistent with each other, with no contradictions between viewpoints",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-doc/references/iso42010.md#consistency" }
+    },
+    {
+      "id": "REF-033",
+      "title": "Diagram review checklist (project note)",
+      "classification": "guideline",
+      "authority": "project",
+      "scope": "Checks that a diagram agrees with neighboring views and with the records it links to",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-diagrams/SKILL.md#review-checklist" }
+    },
+    {
+      "id": "REF-034",
+      "title": "Product lifecycle check (project note)",
+      "classification": "guideline",
+      "authority": "project",
+      "scope": "Verifying a product's support lifecycle and target runtime before adopting it",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-integration/references/integration-patterns.md#product-lifecycle" }
+    },
+    {
+      "id": "REF-035",
+      "title": "Technology selection criteria library (project note)",
+      "classification": "guideline",
+      "authority": "project",
+      "scope": "Reusable criteria bundles for selecting technologies, applied after mandatory requirements have been checked",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-decision/references/criteria-library.md" }
+    },
+    {
+      "id": "REF-036",
+      "title": "Security risk register (project note)",
+      "classification": "guideline",
+      "authority": "project",
+      "scope": "The fields of a risk register and a documented, scenario-specific likelihood and impact rubric",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-security/SKILL.md#step-3-risk-register" }
+    },
+    {
+      "id": "REF-037",
+      "title": "C4 diagram structure checks (project note)",
+      "classification": "guideline",
+      "authority": "project",
+      "scope": "For C4 diagrams: state the level in the title and keep each level internally consistent",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-diagrams/SKILL.md#c4-structure" }
     }
   ],
   "criteria": [
@@ -279,6 +396,48 @@
       "dimension": "data",
       "description": "Whether the consistency an operation relies on is stated rather than assumed.",
       "source_refs": ["REF-016"]
+    },
+    {
+      "id": "CRIT-009",
+      "title": "Views and concerns agree with each other",
+      "dimension": "consistency",
+      "description": "Whether the views of the architecture, the records they link to and the concerns assessed by separate specialist reviews agree with one another.",
+      "source_refs": ["REF-031", "REF-032", "REF-033", "REF-037"]
+    },
+    {
+      "id": "CRIT-010",
+      "title": "Failure handling is bounded, owned and exercised",
+      "dimension": "resilience",
+      "description": "Whether the design states how it handles failures with bounded policies, one retry owner per boundary and recovery that has been exercised.",
+      "source_refs": ["REF-028"]
+    },
+    {
+      "id": "CRIT-011",
+      "title": "Performance and capacity needs are measurable and validated",
+      "dimension": "performance_scalability",
+      "description": "Whether performance requirements, budgets and capacity claims are measurable and checked against realistic load.",
+      "source_refs": ["REF-025", "REF-029"]
+    },
+    {
+      "id": "CRIT-012",
+      "title": "Technology choices are checked for lifecycle, eligibility and exit",
+      "dimension": "technology_suitability",
+      "description": "Whether chosen technologies are supported, eligible for their intended use and chosen with the cost of leaving them in mind.",
+      "source_refs": ["REF-024", "REF-034", "REF-035"]
+    },
+    {
+      "id": "CRIT-013",
+      "title": "Cost is compared on a common basis and tied to business value",
+      "dimension": "cost",
+      "description": "Whether cost alternatives are compared consistently, normalized across sources and justified by business value.",
+      "source_refs": ["REF-026", "REF-027", "REF-030"]
+    },
+    {
+      "id": "CRIT-014",
+      "title": "Risks and unknowns are recorded, rated and owned",
+      "dimension": "risks",
+      "description": "Whether risks, assumptions and evidence gaps are recorded with ratings, owners and dispositions.",
+      "source_refs": ["REF-012", "REF-031", "REF-036"]
     }
   ],
   "rules": [
@@ -533,6 +692,383 @@
         "Test or analysis result that checks the stated guarantee under failure"
       ],
       "source_refs": ["REF-016"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-018",
+      "criterion_id": "CRIT-009",
+      "statement": "Each view agrees with the neighboring views of the same system and with the requirement, constraint, design and decision records it links to.",
+      "applicability": {
+        "summary": "Applies when the architecture is described by more than one view or diagram.",
+        "conditions": ["The architecture description contains at least two views of the same system"]
+      },
+      "evidence": [
+        "Record of the cross-view comparison, naming the elements that were checked",
+        "Each contradiction found, with its resolution or its owner"
+      ],
+      "source_refs": ["REF-032", "REF-033"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-019",
+      "criterion_id": "CRIT-009",
+      "statement": "Contradictions between concerns, such as retries versus deadlines, caching versus isolation and retention versus deletion, are identified and reconciled across the specialist reviews.",
+      "applicability": {
+        "summary": "Applies when more than one specialist concern is assessed for the same design.",
+        "conditions": ["At least two specialist concerns apply to the same component or data flow"]
+      },
+      "evidence": [
+        "List of the contradictions found between concerns",
+        "Recorded decision that reconciles each contradiction"
+      ],
+      "source_refs": ["REF-031"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-020",
+      "criterion_id": "CRIT-009",
+      "statement": "Each C4 diagram states its level in its title and stays internally consistent at that level.",
+      "applicability": {
+        "summary": "Applies to every C4 diagram in the architecture description.",
+        "conditions": ["The architecture description contains at least one C4 diagram"]
+      },
+      "evidence": [
+        "Diagram title that states the C4 level",
+        "Review check that the elements of the diagram belong to that level"
+      ],
+      "source_refs": ["REF-037"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-021",
+      "criterion_id": "CRIT-010",
+      "statement": "Timeout and retry settings are derived from the caller's latency budget, the downstream capacity and an explicit retry budget and are tested under load, and nested timeout and retry policies fit inside the caller's budget.",
+      "applicability": {
+        "summary": "Applies when a component calls a dependency over a network or a queue.",
+        "conditions": ["The design contains at least one call to a dependency that can be slow or unavailable"]
+      },
+      "evidence": [
+        "Derivation of each setting from the latency budget, the downstream capacity and the retry budget",
+        "Load-test results for the chosen settings",
+        "Propagation of the remaining deadline and of cancellation across the call chain"
+      ],
+      "source_refs": ["REF-028"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-022",
+      "criterion_id": "CRIT-010",
+      "statement": "Each service boundary has a single retry owner, and the total number of attempts across layers is capped.",
+      "applicability": {
+        "summary": "Applies to every boundary across which a failed call can be retried.",
+        "conditions": ["A call across the boundary can be retried by the caller, a client library or an intermediary"]
+      },
+      "evidence": [
+        "Statement of which layer owns retries at each boundary",
+        "Limit on the total attempts across all layers"
+      ],
+      "source_refs": ["REF-028"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-023",
+      "criterion_id": "CRIT-010",
+      "statement": "Each fallback states its correctness, freshness and user-visible limits.",
+      "applicability": {
+        "summary": "Applies when the design provides a fallback, a substitute response or a degraded mode.",
+        "conditions": ["At least one fallback, cached substitute or degraded mode is defined"]
+      },
+      "evidence": [
+        "Fallback description that states correctness, freshness and user-visible limits",
+        "How a user can tell that a response is stale, partial or degraded"
+      ],
+      "source_refs": ["REF-028"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-024",
+      "criterion_id": "CRIT-010",
+      "statement": "Each declared recovery time objective and recovery point objective is verified by restore and failover exercises that include identity, keys, DNS and external dependencies.",
+      "applicability": {
+        "summary": "Applies when recovery objectives are declared for the system.",
+        "conditions": ["A recovery time objective or a recovery point objective is declared"]
+      },
+      "evidence": [
+        "Restore exercise report and failover exercise report for the revision and environment that were tested",
+        "Declared objectives recorded separately from the high-availability design"
+      ],
+      "source_refs": ["REF-028"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-025",
+      "criterion_id": "CRIT-010",
+      "statement": "Each chaos experiment states a steady-state hypothesis, a blast-radius limit, an abort condition with the authority to abort, and an owner for remediation.",
+      "applicability": {
+        "summary": "Applies when chaos or fault-injection experiments are planned or run.",
+        "conditions": ["At least one chaos or fault-injection experiment is planned or run"]
+      },
+      "evidence": [
+        "Experiment plan with hypothesis, blast-radius limit, abort condition and abort authority",
+        "Named owner for remediating the findings",
+        "Explicit authorization for the environment in which the experiment runs"
+      ],
+      "source_refs": ["REF-028"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-026",
+      "criterion_id": "CRIT-011",
+      "statement": "Each performance requirement is a measurable target for a named metric under a stated workload, and its threshold is derived from user needs and an approved service level objective.",
+      "applicability": {
+        "summary": "Applies to every performance requirement of the design.",
+        "conditions": ["The design has at least one performance requirement"]
+      },
+      "evidence": [
+        "Requirement text that names the metric, the threshold and the workload",
+        "User need or approved service level objective that the threshold derives from"
+      ],
+      "source_refs": ["REF-029"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-027",
+      "criterion_id": "CRIT-011",
+      "statement": "Each performance budget is tied to a user journey, a device and network class and a business service level objective, and records how it is measured.",
+      "applicability": {
+        "summary": "Applies when the design defines performance budgets.",
+        "conditions": ["The design defines at least one performance budget"]
+      },
+      "evidence": [
+        "Budget table that names the journey, the device and network class and the service level objective",
+        "Measurement method, with p50, p95 and p99 results visible"
+      ],
+      "source_refs": ["REF-029"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-028",
+      "criterion_id": "CRIT-011",
+      "statement": "Each capacity plan rests on a workload model that is validated with production-like load and tail-latency data.",
+      "applicability": {
+        "summary": "Applies when the design includes a capacity plan or a sizing claim.",
+        "conditions": ["The design states a capacity, a peak load or a growth target"]
+      },
+      "evidence": [
+        "Workload model with peak shape, arrival rate, service time and dependency limits",
+        "Load test report that states offered load, achieved load, tail latency and errors, run with production-like data"
+      ],
+      "source_refs": ["REF-029"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-029",
+      "criterion_id": "CRIT-011",
+      "statement": "Each cache states its invalidation strategy.",
+      "applicability": {
+        "summary": "Applies when the design caches or materializes data to improve performance.",
+        "conditions": ["The design uses at least one cache layer or materialized copy of data"]
+      },
+      "evidence": [
+        "Invalidation strategy of each cache layer",
+        "Staleness that readers can observe"
+      ],
+      "source_refs": ["REF-029"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-030",
+      "criterion_id": "CRIT-011",
+      "statement": "The responsiveness of a web interface is assessed with Interaction to Next Paint measured in the field.",
+      "applicability": {
+        "summary": "Applies when the responsiveness of a web interface is a stated requirement.",
+        "conditions": ["The system has a web interface and its responsiveness is a stated requirement"]
+      },
+      "evidence": [
+        "Performance budget or measurement plan that names Interaction to Next Paint",
+        "Field measurements of the metric at the 75th percentile"
+      ],
+      "source_refs": ["REF-025", "REF-029"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-031",
+      "criterion_id": "CRIT-012",
+      "statement": "Before a technology is selected, its support lifecycle and the target runtime it must run on are verified.",
+      "applicability": {
+        "summary": "Applies when a product, platform or library is selected or renewed.",
+        "conditions": ["A product, platform or library is being selected or renewed"]
+      },
+      "evidence": [
+        "Dated record of the support-lifecycle check",
+        "Statement that the target runtime is supported"
+      ],
+      "source_refs": ["REF-034"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-032",
+      "criterion_id": "CRIT-012",
+      "statement": "Mandatory license, residency, security and production-use requirements are checked before alternatives are scored, and only eligible editions in their actual deployment and support model are scored.",
+      "applicability": {
+        "summary": "Applies when alternatives for a technology are compared by weighted criteria.",
+        "conditions": ["Alternatives for a technology are compared by weighted criteria"]
+      },
+      "evidence": [
+        "Eligibility check for each alternative and edition",
+        "Comparison that names the deployment and support model of each scored edition"
+      ],
+      "source_refs": ["REF-035"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-033",
+      "criterion_id": "CRIT-012",
+      "statement": "A greenfield technology comparison does not award incumbent contracts or team familiarity unless its stated scope includes those factors.",
+      "applicability": {
+        "summary": "Applies when alternatives for a technology are compared for a greenfield decision.",
+        "conditions": ["Alternatives for a technology are compared for a greenfield decision"]
+      },
+      "evidence": [
+        "Statement of whether the evaluation scope includes incumbent contracts and team familiarity",
+        "Scoring that matches the stated scope"
+      ],
+      "source_refs": ["REF-035"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-034",
+      "criterion_id": "CRIT-012",
+      "statement": "Each significant dependence on a vendor-specific capability is a recorded, deliberate decision that states the cost of leaving the vendor.",
+      "applicability": {
+        "summary": "Applies when the design depends on a capability that only one vendor offers.",
+        "conditions": ["The design depends on at least one vendor-specific capability"]
+      },
+      "evidence": [
+        "Decision record that names the vendor-specific capability and the cost of leaving",
+        "Where the cost of leaving matters, how domain logic is kept behind ports"
+      ],
+      "source_refs": ["REF-024"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-035",
+      "criterion_id": "CRIT-013",
+      "statement": "Alternatives are compared over the same workload, service level, currency and time horizon, and the comparison includes migration, operations and exit costs.",
+      "applicability": {
+        "summary": "Applies when two or more cost alternatives are compared.",
+        "conditions": ["Two or more alternatives are compared on cost"]
+      },
+      "evidence": [
+        "Comparison that states the workload, service level, currency and time horizon",
+        "Migration, operations and exit cost lines for each alternative"
+      ],
+      "source_refs": ["REF-030"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-036",
+      "criterion_id": "CRIT-013",
+      "statement": "The FinOps Framework revision that the cost practice follows is pinned.",
+      "applicability": {
+        "summary": "Applies when the organization applies the FinOps Framework to the cost of the system.",
+        "conditions": ["The organization applies the FinOps Framework to this system's cost"]
+      },
+      "evidence": [
+        "Statement of the framework revision"
+      ],
+      "source_refs": ["REF-026", "REF-030"],
+      "automatable": true
+    },
+    {
+      "id": "RULE-037",
+      "criterion_id": "CRIT-013",
+      "statement": "Billing data from several providers is normalized to a stated version of the FOCUS specification, and each provider's export conformance is verified before costs are compared across sources.",
+      "applicability": {
+        "summary": "Applies when costs from more than one provider or billing source are compared.",
+        "conditions": ["Costs from more than one provider or billing source are compared"]
+      },
+      "evidence": [
+        "Statement of the FOCUS version that is used",
+        "Conformance check result for each provider export"
+      ],
+      "source_refs": ["REF-027", "REF-030"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-038",
+      "criterion_id": "CRIT-013",
+      "statement": "Each cost optimization records the business-value metric that justifies it and the cost and service impact measured before and after.",
+      "applicability": {
+        "summary": "Applies when a cost optimization is proposed or applied.",
+        "conditions": ["A cost optimization is proposed or applied"]
+      },
+      "evidence": [
+        "Optimization record that names the business-value metric",
+        "Cost and service-impact measurements from before and after the change"
+      ],
+      "source_refs": ["REF-026", "REF-030"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-039",
+      "criterion_id": "CRIT-013",
+      "statement": "A purchase commitment is made only after the workload has been right-sized and its utilization is stable.",
+      "applicability": {
+        "summary": "Applies when a reserved capacity, savings plan or similar commitment is proposed.",
+        "conditions": ["A reserved capacity, savings plan or similar purchase commitment is proposed"]
+      },
+      "evidence": [
+        "Right-sizing record for the workload",
+        "Utilization history that shows stable demand"
+      ],
+      "source_refs": ["REF-030"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-040",
+      "criterion_id": "CRIT-014",
+      "statement": "Each review finding that reports a risk states the impact, the likelihood or confidence, a recommended action, an owner or decision authority and a verification signal.",
+      "applicability": {
+        "summary": "Applies to every review finding that reports a risk.",
+        "conditions": ["A review reports at least one risk"]
+      },
+      "evidence": [
+        "Findings list with impact, likelihood or confidence, recommended action, owner or decision authority and verification signal filled in",
+        "Human disposition for each finding that requires one"
+      ],
+      "source_refs": ["REF-031"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-041",
+      "criterion_id": "CRIT-014",
+      "statement": "Each security risk rating follows a documented rubric that assesses likelihood and impact per scenario, and no numeric score is presented as objective truth.",
+      "applicability": {
+        "summary": "Applies when security risks are rated by likelihood and impact.",
+        "conditions": ["Security risks are rated by likelihood and impact"]
+      },
+      "evidence": [
+        "Documented rating rubric",
+        "Likelihood and impact assessed for each scenario",
+        "Security decision on the risk, recorded separately from the score"
+      ],
+      "source_refs": ["REF-036"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-042",
+      "criterion_id": "CRIT-014",
+      "statement": "Each assumption and evidence gap is recorded with its source locator and the consequence of leaving it unresolved.",
+      "applicability": {
+        "summary": "Applies when a review or a design rests on information that evidence does not confirm.",
+        "conditions": ["The review or the design rests on at least one unconfirmed assumption or evidence gap"]
+      },
+      "evidence": [
+        "List of assumptions and evidence gaps with their source locators",
+        "Consequence of leaving each item unresolved"
+      ],
+      "source_refs": ["REF-031"],
       "automatable": false
     }
   ],

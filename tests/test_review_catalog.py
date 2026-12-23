@@ -23,6 +23,7 @@ EXAMPLE_PATH = ROOT / "review-catalog" / "examples" / "illustrative.catalog.json
 SCRIPT_PATH = ROOT / "scripts" / "review_catalog.py"
 CATALOG_PATHS = sorted((ROOT / "review-catalog").glob("**/*.catalog.json"))
 TAXONOMY_PATH = ROOT / "review-catalog" / "taxonomy.md"
+CORE_CATALOG_PATH = ROOT / "review-catalog" / "catalogs" / "core.catalog.json"
 URN_PREFIX = "urn:arch-skills:"
 
 ANTI_PATTERN_SOURCE = {
@@ -498,6 +499,36 @@ class CatalogCorpusTests(unittest.TestCase):
                     if problem
                 ]
                 self.assertEqual(problems, [])
+
+
+class CoreCatalogCoverageTests(unittest.TestCase):
+    """Project decision: the curated core catalog must cover every schema dimension.
+
+    This is a test about the core catalog only, not a validator rule: uncovered dimensions in other
+    catalogs, and in the illustrative example, still do not fail validation.
+    """
+
+    def load_core(self):
+        return json.loads(CORE_CATALOG_PATH.read_text(encoding="utf-8"))
+
+    def test_every_dimension_is_used_by_a_core_criterion(self):
+        data = self.load_core()
+        used = {criterion["dimension"] for criterion in data["criteria"]}
+        uncovered = [d for d in review_catalog.dimensions() if d not in used]
+        self.assertEqual(
+            uncovered, [], "core catalog has no criterion for dimensions: " + ", ".join(uncovered)
+        )
+
+    def test_every_dimension_is_backed_by_a_rule(self):
+        data = self.load_core()
+        ruled_criteria = {rule["criterion_id"] for rule in data["rules"]}
+        ruled_dimensions = {
+            criterion["dimension"] for criterion in data["criteria"] if criterion["id"] in ruled_criteria
+        }
+        unruled = [d for d in review_catalog.dimensions() if d not in ruled_dimensions]
+        self.assertEqual(
+            unruled, [], "core catalog has no rule for a criterion of dimensions: " + ", ".join(unruled)
+        )
 
 
 class ProvenanceHelperTests(unittest.TestCase):

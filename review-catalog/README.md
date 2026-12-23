@@ -35,9 +35,10 @@ Schema 1.1.0 adds optional `relationships` between sources (`remedied_by` from a
 
 ## The core catalog
 
-It holds 24 sources, 8 criteria, 17 rules, 5 decision areas (topology, interaction model, data ownership, deployment model, availability topology) and 5 relationships. It is built only from sources that the arch-skills skills already cite, plus the repository's own reference notes. It is a starting point to review and extend, not a complete list of architectural options, standards or obligations.
+It holds 37 sources, 14 criteria, 42 rules, 5 decision areas (topology, interaction model, data ownership, deployment model, availability topology) and 5 relationships. It is built only from sources that the arch-skills skills already cite, plus the repository's own reference notes. It is a starting point to review and extend, not a complete list of architectural options, standards or obligations.
 
-- **Coverage is partial.** Criteria cover 8 of the 14 dimensions. `consistency`, `resilience`, `performance_scalability`, `technology_suitability`, `cost` and `risks` have no criteria yet. `validate` prints this on every run, so the gaps stay visible.
+- **Every dimension has at least one criterion and one rule, but coverage is thin.** A test keeps it that way for this catalog. It says nothing about depth: each dimension has between one and five rules, and each rule paraphrases what one skill already says. `validate` still prints the coverage line on every run.
+- **Half the rules rest only on repository notes.** 17 of the 37 sources are the repository's own notes (authority `project`), and 21 of the 42 rules cite nothing else. No external standard stands behind those rules. They are skill guidance in predicate form, and the rule wording needs an architecture domain owner's review before anyone relies on it.
 - **No organization-specific knowledge.** It holds no external obligations, compliance controls, organization policies, scoped decisions or waivers. Those depend on one organization, so a profile in the consuming application supplies them.
 - **Rules are predicates, not requirements.** Each rule paraphrases guidance that a skill already gives. Its `applicability` says when it can apply, and a profile decides whether it is mandatory, advisory or manual. A source states provenance, not enforcement.
 - **Decision areas stay neutral.** The options carry no preference, so choosing one is a profile decision. Data ownership and topology are separate areas.
@@ -69,7 +70,8 @@ Tests: `python -m unittest discover -s tests -p "test_review_catalog.py"`. They 
 1. Cite the source from the skill that relies on it first, so the source audit sees it, or use a `urn:arch-skills:` locator for a repository note.
 2. Fetch the page, confirm what it says, and only then set `provenance.retrieved`.
 3. Write each rule as a predicate that evidence can settle, using the skill's own claim and no stronger.
-4. Bump `catalog_version`, run the validator and the tests.
+4. Keep every dimension covered: each dimension needs a criterion that at least one rule references. A test fails otherwise, which also catches a dimension added to the schema later.
+5. Bump `catalog_version`, run the validator and the tests.
 
 ## Why it lives outside `framework/`
 
