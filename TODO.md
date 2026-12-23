@@ -124,5 +124,6 @@ verified; single-skill `npx skills add` verified from the built plugin folder.
   `scripts/build_plugin.py` moves only when that edition's content really changes. (#13)
 - Submit the full `arch-skills` plugin (Python helpers, `arch-evaluate`) once the organisation is
   Verified: that needs a domain the owner controls (DNS TXT record) and a human review.
-- After the first push, confirm the GitHub-URL form of `npx skills add` from a clean
-  machine: `npx skills add https://github.com/bassemZohdy/arch-skills/tree/main/plugins/arch-skills --skill arch-review`. (#11)
+- Done 2026-12-23: the GitHub-URL form of `npx skills add` works from a clean folder:
+  `npx skills add https://github.com/bassemZohdy/arch-skills/tree/main/plugins/arch-skills --skill arch-review`
+  found 3 skills and installed `arch-review` (217 files) into `.claude/skills`. (#11)
