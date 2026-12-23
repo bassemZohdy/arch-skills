@@ -21,18 +21,23 @@ These tasks are not implemented or approved governance policy.
   consumes it (plugin rebuild and a directory-listing decision then). Profiles, gates and
   result contracts remain the later tasks below.
 - [x] **Reusable architecture knowledge:** done 2026-12-23. The proposed
-  [core catalog](review-catalog/catalogs/core.catalog.json) (24 sources, 8 criteria, 17 rules,
+  [core catalog](review-catalog/catalogs/core.catalog.json) (initially 24 sources, 8 criteria, 17 rules,
   5 exclusive decision areas, 5 pattern/anti-pattern relationships) and the
   [taxonomy](review-catalog/taxonomy.md) of classifications, authorities and dimensions.
   Schema 1.1.0 adds source relationships. Provenance is checked offline: every `https`
   source is already cited by a skill (so the source audit watches it) and every other one is a
-  repository `urn:arch-skills:` note. It is partial by design: 8 of 14 dimensions have criteria,
-  and it holds no organization-specific obligations, policies or decisions. It stays outside
+  repository `urn:arch-skills:` note. It is partial by design: it holds no organization-specific
+  obligations, policies or decisions. It stays outside
   `framework/`, is not packaged and is not an approved standard.
-- [ ] **Extend the core catalog:** add criteria and rules for the six uncovered dimensions
-  (`consistency`, `resilience`, `performance_scalability`, `technology_suitability`, `cost`,
-  `risks`) from sources a skill already cites, and have an architecture domain owner review
-  the rule wording before any catalog is proposed as an organization standard.
+- [x] **Extend the core catalog:** done 2026-12-23, version 0.2.0. Criteria and rules for the six
+  dimensions that had none (`consistency`, `resilience`, `performance_scalability`,
+  `technology_suitability`, `cost`, `risks`) bring the core catalog to 37 sources, 14 criteria
+  and 42 rules, with every dimension covered (a test keeps it so). Each new rule was checked
+  against the wording of the file its sources point to. 21 of the 25 new rules cite only the
+  repository's own notes, so no external standard stands behind them.
+- [ ] **Review the core catalog's rule wording:** have an architecture domain owner review all 42
+  rules (applicability, evidence and wording, and especially the 21 that rest only on repository
+  notes) before any catalog is proposed as an organization standard. Nobody has reviewed them.
 - [ ] **Profile resolver:** organization defaults + scoped profile overrides,
   applicability, single-select expected options per decision area, enforcement
   levels, exceptions and immutable evaluation snapshots. Do not allow profiles
