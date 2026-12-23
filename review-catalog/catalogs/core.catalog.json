@@ -388,14 +388,14 @@
     {
       "id": "RULE-008",
       "criterion_id": "CRIT-004",
-      "statement": "Each HTTP API has a machine-readable contract written in a stated edition of the OpenAPI Specification.",
+      "statement": "Each HTTP API contract written in OpenAPI states the edition of the OpenAPI Specification it uses, separately from the API's own release version.",
       "applicability": {
-        "summary": "Applies to every HTTP API that the system exposes.",
-        "conditions": ["The system exposes at least one HTTP API"]
+        "summary": "Applies to every HTTP API that is described with OpenAPI.",
+        "conditions": ["The API contract is written in OpenAPI"]
       },
       "evidence": [
-        "OpenAPI document that declares its edition",
-        "Contract checked in or published with the release"
+        "OpenAPI document that declares its specification edition",
+        "API release version recorded separately from the specification edition"
       ],
       "source_refs": ["REF-006"],
       "automatable": true
