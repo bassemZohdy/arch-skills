@@ -4,6 +4,9 @@ Notable changes to this repository. Versions are the `version` of the generated 
 
 ## [Unreleased]
 
+### Added
+- Proposed `review-catalog/` schema 1.0.0 for reusable architecture knowledge (reference sources, criteria, rules, decision areas with neutral options), an illustrative example, and `scripts/review_catalog.py` to validate it. Not an approved standard; no skill consumes it yet.
+
 ## [0.3.0] - 2026-12-15
 
 ### Changed

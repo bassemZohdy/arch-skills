@@ -1,0 +1,157 @@
+{
+  "schema_version": "1.0.0",
+  "catalog_id": "illustrative-architecture-review",
+  "catalog_version": "0.1.0",
+  "status": "illustrative",
+  "title": "Illustrative architecture review catalog (placeholder content)",
+  "description": "Placeholder sources, criteria, rules and decision areas for demonstrating the schema. Nothing here is an approved organization standard, a legal obligation or a real compliance control.",
+  "sources": [
+    {
+      "id": "REF-001",
+      "title": "Example organization encryption policy",
+      "classification": "organization_policy",
+      "authority": "organization",
+      "scope": "Example scope: data protection for external communications",
+      "version": "0.0.0-example",
+      "provenance": { "locator": "urn:example:policy:encryption" }
+    },
+    {
+      "id": "REF-002",
+      "title": "Example transport security standard",
+      "classification": "technical_standard",
+      "authority": "community",
+      "scope": "Example scope: transport protocol configuration",
+      "version": "0.0.0-example",
+      "provenance": { "locator": "urn:example:standard:transport" }
+    },
+    {
+      "id": "REF-003",
+      "title": "Example integration pattern catalogue",
+      "classification": "pattern",
+      "authority": "project",
+      "scope": "Example scope: component interaction and data ownership patterns",
+      "version": "0.0.0-example",
+      "provenance": { "locator": "urn:example:patterns:integration" }
+    }
+  ],
+  "criteria": [
+    {
+      "id": "CRIT-001",
+      "title": "Data protection in transit and at rest",
+      "dimension": "security_privacy",
+      "description": "Whether data crossing boundaries or stored by components is protected as the applicable sources require.",
+      "source_refs": ["REF-001", "REF-002"]
+    },
+    {
+      "id": "CRIT-002",
+      "title": "Clarity of component interaction",
+      "dimension": "integration_interoperability",
+      "description": "Whether each interaction between components has a documented communication model.",
+      "source_refs": ["REF-003"]
+    },
+    {
+      "id": "CRIT-003",
+      "title": "Clarity of data ownership",
+      "dimension": "data",
+      "description": "Whether every persistent data set has a documented owning component.",
+      "source_refs": ["REF-003"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "RULE-001",
+      "criterion_id": "CRIT-001",
+      "statement": "Every external interface states a transport protocol and minimum version that the referenced transport standard allows.",
+      "applicability": {
+        "summary": "Applies to every external interface.",
+        "conditions": ["The interface crosses the system boundary"]
+      },
+      "evidence": [
+        "Interface specification naming the protocol and minimum version",
+        "Deployment configuration showing the protocol setting"
+      ],
+      "source_refs": ["REF-001", "REF-002"],
+      "automatable": true
+    },
+    {
+      "id": "RULE-002",
+      "criterion_id": "CRIT-001",
+      "statement": "Credentials used by components are not stored in source-controlled configuration.",
+      "applicability": {
+        "summary": "Applies when a component authenticates to another system.",
+        "conditions": []
+      },
+      "evidence": [
+        "Repository scan result for credential patterns",
+        "Description of the secret management mechanism"
+      ],
+      "source_refs": ["REF-001"],
+      "automatable": true
+    },
+    {
+      "id": "RULE-003",
+      "criterion_id": "CRIT-002",
+      "statement": "Each interaction between two components is documented as synchronous, asynchronous or hybrid.",
+      "applicability": {
+        "summary": "Applies when more than one component is in scope.",
+        "conditions": []
+      },
+      "evidence": [
+        "Interaction catalogue with one communication model per interface"
+      ],
+      "source_refs": ["REF-003"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-004",
+      "criterion_id": "CRIT-003",
+      "statement": "Each persistent data set documents who owns it and how other components may access it, whatever the ownership model.",
+      "applicability": {
+        "summary": "Applies when the design stores persistent data.",
+        "conditions": ["At least one data store is in scope"]
+      },
+      "evidence": [
+        "Data ownership table",
+        "Schema annotations naming the owner and the access rules"
+      ],
+      "source_refs": ["REF-003"],
+      "automatable": true
+    }
+  ],
+  "decision_areas": [
+    {
+      "id": "AREA-001",
+      "title": "Architecture topology",
+      "scope": "Per scoped subsystem or profile",
+      "exclusive": true,
+      "options": [
+        { "id": "OPT-001", "title": "Monolith", "description": "One deployable unit with one codebase and one data store." },
+        { "id": "OPT-002", "title": "Modular monolith", "description": "One deployable unit with internal modules that have explicit boundaries." },
+        { "id": "OPT-003", "title": "Service-oriented architecture", "description": "Several services that share enterprise-level capabilities through defined contracts." },
+        { "id": "OPT-004", "title": "Microservices", "description": "Several independently deployable services, each owning its own capability." }
+      ]
+    },
+    {
+      "id": "AREA-002",
+      "title": "Interaction model",
+      "scope": "Per scoped interface or profile",
+      "exclusive": true,
+      "options": [
+        { "id": "OPT-005", "title": "Synchronous", "description": "Callers wait for a response from the callee." },
+        { "id": "OPT-006", "title": "Asynchronous", "description": "Callers do not wait; messages or events are delivered later." },
+        { "id": "OPT-007", "title": "Hybrid", "description": "Both synchronous and asynchronous interactions are used, each documented per interface." }
+      ]
+    },
+    {
+      "id": "AREA-003",
+      "title": "Data ownership",
+      "scope": "Per scoped data set or profile",
+      "exclusive": true,
+      "options": [
+        { "id": "OPT-008", "title": "Shared", "description": "Several components read and write the same data set." },
+        { "id": "OPT-009", "title": "Independently owned", "description": "Each data set has one owning component that alone writes it." },
+        { "id": "OPT-010", "title": "Hybrid", "description": "Some data sets are shared and others are independently owned, each documented." }
+      ]
+    }
+  ]
+}
