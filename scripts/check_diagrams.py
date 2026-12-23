@@ -97,8 +97,11 @@ def render_source(command, source: str, output: Path, label: str, timeout: int):
         result = subprocess.run(command + ["-i", str(input_path), "-o", str(output)],
                                 capture_output=True, text=True, timeout=timeout, check=False)
         if result.returncode:
-            detail = (result.stderr or result.stdout).strip().splitlines()[-1:]
-            raise RuntimeError(f"renderer failed for {label}: {detail[0] if detail else result.returncode}")
+            # Skip stack frames ("    at ...") so the message names the failure, not the Node.js internals.
+            lines = [line.strip() for line in (result.stderr or result.stdout).splitlines()
+                     if line.strip() and not line.lstrip().startswith("at ")]
+            detail = " | ".join(lines[:3]) if lines else str(result.returncode)
+            raise RuntimeError(f"renderer failed for {label}: {detail[:400]}")
         if not output.is_file() or output.stat().st_size == 0:
             raise RuntimeError(f"renderer produced no output for {label}")
 
