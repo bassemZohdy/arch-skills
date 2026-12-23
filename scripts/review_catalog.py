@@ -3,7 +3,9 @@
 Usage: python scripts/review_catalog.py validate <catalog.json>
 
 Exit 0 when valid, 1 when invalid or unreadable. Schema errors are reported first;
-reference-integrity checks run only once the structure is valid.
+reference-integrity checks run only once the structure is valid. On success a second
+line reports which schema dimensions the criteria cover; uncovered dimensions are
+informational and never fail validation.
 """
 from __future__ import annotations
 
@@ -18,6 +20,9 @@ from jsonschema import Draft202012Validator
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = ROOT / "review-catalog" / "review-catalog.schema.json"
 MAX_REPORTED_ERRORS = 20
+PLACEHOLDER_PREFIX = "urn:example:"
+PLACEHOLDER_ALLOWED_STATUS = "illustrative"
+RELATED_CLASSES = ("pattern", "anti_pattern")
 
 
 class CatalogError(ValueError):
@@ -37,6 +42,11 @@ def load_json(path):
 def load_schema():
     """Return the review catalog JSON Schema."""
     return load_json(SCHEMA_PATH)
+
+
+def dimensions():
+    """Return the criterion dimension values, in the order the schema declares them."""
+    return load_schema()["$defs"]["criterion"]["properties"]["dimension"]["enum"]
 
 
 def schema_problems(data):
@@ -63,7 +73,96 @@ def integrity_problems(data):
         for ref in owner["source_refs"]:
             if ref not in source_ids:
                 problems.append(f"{owner['id']}: source_refs entry {ref} does not resolve to a source")
+    problems.extend(_relationship_problems(data))
+    problems.extend(_placeholder_problems(data))
     return problems
+
+
+def _relationship_problems(data):
+    """Check relationships (1.1.0): endpoints, classifications, self-edges and duplicates."""
+    classes = {s["id"]: s["classification"] for s in data["sources"]}
+    problems = []
+    edges = Counter()
+    for index, rel in enumerate(data.get("relationships", [])):
+        where = f"relationships[{index}] {rel['from']} {rel['type']} {rel['to']}"
+        unresolved = [ref for ref in (rel["from"], rel["to"]) if ref not in classes]
+        for ref in unresolved:
+            problems.append(f"{where}: endpoint {ref} does not resolve to a source")
+        if rel["from"] == rel["to"]:
+            problems.append(f"{where}: a self-relationship is not allowed")
+        if not unresolved:
+            problems.extend(_classification_problems(rel, classes, where))
+        edges[_edge_key(rel)] += 1
+    for key, count in sorted(edges.items()):
+        if count > 1:
+            problems.append(f"duplicate relationship {_edge_label(key)} appears {count} times")
+    return problems
+
+
+def _classification_problems(rel, classes, where):
+    """Return problems with the endpoint classifications of one resolved relationship."""
+    if rel["type"] == "remedied_by":
+        found_from, found_to = classes[rel["from"]], classes[rel["to"]]
+        if found_from != "anti_pattern" or found_to != "pattern":
+            return [f"{where}: remedied_by needs an anti_pattern as from and a pattern as to "
+                    f"(found {found_from} and {found_to})"]
+        return []
+    return [
+        f"{where}: related_to endpoint {ref} must be a pattern or anti_pattern (found {classes[ref]})"
+        for ref in (rel["from"], rel["to"]) if classes[ref] not in RELATED_CLASSES
+    ]
+
+
+def _edge_key(rel):
+    """Return the identity of a relationship: ordered for remedied_by, unordered for related_to."""
+    if rel["type"] == "related_to":
+        return (rel["type"],) + tuple(sorted((rel["from"], rel["to"])))
+    return (rel["type"], rel["from"], rel["to"])
+
+
+def _edge_label(key):
+    """Return a readable form of an edge key, such as 'REF-001 related_to REF-002'."""
+    if key[0] == "related_to":
+        return f"{key[1]} related_to {key[2]}"
+    return f"{key[1]} {key[0]} {key[2]}"
+
+
+def _placeholder_problems(data):
+    """Return one problem per source that uses a placeholder locator outside illustrative catalogs."""
+    if data["status"] == PLACEHOLDER_ALLOWED_STATUS:
+        return []
+    return [
+        f"source {source['id']} uses placeholder locator {source['provenance']['locator']}; "
+        f"{PLACEHOLDER_PREFIX} is allowed only when status is {PLACEHOLDER_ALLOWED_STATUS}"
+        for source in data["sources"]
+        if source["provenance"]["locator"].startswith(PLACEHOLDER_PREFIX)
+    ]
+
+
+def coverage(data):
+    """Report which schema dimensions the criteria use.
+
+    Args:
+        data: The parsed catalog (a dict as produced by json.loads).
+
+    Returns:
+        A dict with "total" (number of schema dimensions), "covered" (dimensions used by at
+        least one criterion) and "uncovered" (the others), both lists in schema order.
+    """
+    declared = dimensions()
+    used = {criterion["dimension"] for criterion in data["criteria"]}
+    return {
+        "total": len(declared),
+        "covered": [d for d in declared if d in used],
+        "uncovered": [d for d in declared if d not in used],
+    }
+
+
+def coverage_line(data):
+    """Return the informational coverage line printed after a successful validation."""
+    result = coverage(data)
+    uncovered = ", ".join(result["uncovered"]) or "none"
+    return f"dimensions covered: {len(result['covered'])}/{result['total']}; not covered: {uncovered}"
 
 
 def _all_ids(data):
@@ -115,12 +214,14 @@ def main(argv=None):
     validate.add_argument("path", help="path to the catalog JSON file")
     args = parser.parse_args(argv)
     try:
-        catalog_id, version = validate_file(args.path)
+        data = load_json(args.path)
+        validate_catalog(data)
     except CatalogError as exc:
         print(f"INVALID: {args.path}", file=sys.stderr)
         print(str(exc), file=sys.stderr)
         return 1
-    print(f"VALID: {catalog_id} {version} ({args.path})")
+    print(f"VALID: {data['catalog_id']} {data['catalog_version']} ({args.path})")
+    print(coverage_line(data))
     return 0
 
 

@@ -6,7 +6,7 @@
 
 The governance administrator (an architect, committee or other authorized owner) maintains criteria, reference materials, organization defaults, review profiles, rules and gates. The submitter (any authorized role) supplies architecture documentation, diagrams and available evidence. A future web application owns RBAC, organization-specific profile instances, storage, submissions, evaluation runs and report history. Portable `arch-skills` owns reusable knowledge and skill contracts.
 
-A proposed, unapproved JSON Schema and illustrative example for these concepts live in [review-catalog/](../review-catalog/README.md); no skill consumes them yet.
+A proposed, unapproved JSON Schema, an illustrative example and a small curated, partial [core catalog](../review-catalog/catalogs/core.catalog.json) for these concepts live in [review-catalog/](../review-catalog/README.md); no skill consumes them yet.
 
 ## Five distinct concepts
 

@@ -1,13 +1,20 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:arch-skills:review-catalog:schema:1.0.0",
-  "title": "Architecture review catalog, schema 1.0.0 (proposal, not an approved standard)",
+  "$id": "urn:arch-skills:review-catalog:schema:1.1.0",
+  "title": "Architecture review catalog, schema 1.1.0 (proposal, not an approved standard)",
   "description": "Reusable architecture knowledge: reference artifacts, criteria, rules and decision areas with neutral options. Profiles, enforcement levels, quality gates and result envelopes are deliberately out of scope.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "catalog_id", "catalog_version", "status", "title", "description", "sources", "criteria", "rules", "decision_areas"],
+  "allOf": [
+    {
+      "description": "Relationships need schema 1.1.0 or later.",
+      "if": { "properties": { "schema_version": { "const": "1.0.0" } }, "required": ["schema_version"] },
+      "then": { "not": { "required": ["relationships"] } }
+    }
+  ],
   "properties": {
-    "schema_version": { "const": "1.0.0" },
+    "schema_version": { "enum": ["1.0.0", "1.1.0"] },
     "catalog_id": { "$ref": "#/$defs/kebabId" },
     "catalog_version": { "$ref": "#/$defs/semver" },
     "status": {
@@ -19,7 +26,12 @@
     "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
     "criteria": { "type": "array", "items": { "$ref": "#/$defs/criterion" } },
     "rules": { "type": "array", "items": { "$ref": "#/$defs/rule" } },
-    "decision_areas": { "type": "array", "items": { "$ref": "#/$defs/decisionArea" } }
+    "decision_areas": { "type": "array", "items": { "$ref": "#/$defs/decisionArea" } },
+    "relationships": {
+      "description": "Optional links between source ids (added in 1.1.0). Edge identity is from, type and to.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/relationship" }
+    }
   },
   "$defs": {
     "text": { "type": "string", "minLength": 1 },
@@ -126,6 +138,17 @@
       },
       "if": { "properties": { "exclusive": { "const": true } }, "required": ["exclusive"] },
       "then": { "properties": { "options": { "minItems": 2 } } }
+    },
+    "relationship": {
+      "description": "A typed link between two sources. remedied_by runs from an anti_pattern to the pattern that remedies it; related_to is symmetric. Carries no id.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "type", "to"],
+      "properties": {
+        "from": { "$ref": "#/$defs/refId" },
+        "type": { "enum": ["remedied_by", "related_to"] },
+        "to": { "$ref": "#/$defs/refId" }
+      }
     },
     "option": {
       "description": "A neutral choice. Preferences, prohibitions and scores are never stored on an option.",

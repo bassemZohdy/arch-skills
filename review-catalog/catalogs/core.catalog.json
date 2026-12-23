@@ -1,0 +1,605 @@
+{
+  "schema_version": "1.1.0",
+  "catalog_id": "core-architecture-knowledge",
+  "catalog_version": "0.1.0",
+  "status": "proposed",
+  "title": "Core architecture review knowledge (proposed starting set)",
+  "description": "A small curated starting set drawn from the sources that the arch-skills skills already cite, plus the project's own reference notes. It is not exhaustive and not normative: it does not list every architectural option, standard or obligation, it carries no organization policy and no legal applicability, and it is not an approved standard. Whether a rule or a decision area applies, and how strictly, is decided by a profile in the consuming organization, never by this catalog.",
+  "sources": [
+    {
+      "id": "REF-001",
+      "title": "ISO/IEC 25010:2023 product quality model",
+      "classification": "technical_standard",
+      "authority": "external",
+      "scope": "Product-quality model with nine characteristics: functional suitability, performance efficiency, compatibility, interaction capability, reliability, security, maintainability, flexibility and safety",
+      "version": "2023",
+      "provenance": { "locator": "https://www.iso.org/standard/78176.html" }
+    },
+    {
+      "id": "REF-002",
+      "title": "ISO/IEC/IEEE 42010 architecture description",
+      "classification": "technical_standard",
+      "authority": "external",
+      "scope": "Requirements for architecture descriptions of systems: stakeholders, concerns, viewpoints and views",
+      "version": "Edition to be pinned by the adopting organization",
+      "provenance": { "locator": "https://www.iso.org/standard/74393.html" }
+    },
+    {
+      "id": "REF-003",
+      "title": "RFC 9700 OAuth 2.0 security best current practice",
+      "classification": "technical_standard",
+      "authority": "external",
+      "scope": "Security recommendations for OAuth 2.0 clients, flows and token handling",
+      "version": "RFC 9700",
+      "provenance": { "locator": "https://www.rfc-editor.org/rfc/rfc9700.html", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-004",
+      "title": "RFC 9457 Problem Details for HTTP APIs",
+      "classification": "technical_standard",
+      "authority": "external",
+      "scope": "Machine-readable error format for HTTP APIs (application/problem+json); obsoletes RFC 7807",
+      "version": "RFC 9457",
+      "provenance": { "locator": "https://www.rfc-editor.org/rfc/rfc9457", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-005",
+      "title": "RFC 9110 HTTP semantics",
+      "classification": "technical_standard",
+      "authority": "external",
+      "scope": "HTTP method semantics including safe and idempotent methods",
+      "version": "RFC 9110",
+      "provenance": { "locator": "https://www.rfc-editor.org/rfc/rfc9110.html", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-006",
+      "title": "OpenAPI Specification",
+      "classification": "technical_standard",
+      "authority": "community",
+      "scope": "Machine-readable description format for HTTP APIs; the contract format version is separate from the API's own release version",
+      "version": "Select a supported edition from the publication catalog",
+      "provenance": { "locator": "https://spec.openapis.org/oas/", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-007",
+      "title": "AsyncAPI Specification",
+      "classification": "technical_standard",
+      "authority": "community",
+      "scope": "Machine-readable description format for message-driven APIs: channels and messages",
+      "version": "Latest published edition; pin the one the toolchain supports",
+      "provenance": { "locator": "https://www.asyncapi.com/docs/reference/specification/latest", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-008",
+      "title": "OpenTelemetry semantic conventions",
+      "classification": "technical_standard",
+      "authority": "community",
+      "scope": "Common names and attributes for telemetry signals",
+      "version": "Pin a release",
+      "provenance": { "locator": "https://opentelemetry.io/docs/specs/semconv/", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-009",
+      "title": "SLSA specification v1.2",
+      "classification": "technical_standard",
+      "authority": "community",
+      "scope": "Supply-chain security levels and tracks for build and source provenance",
+      "version": "1.2",
+      "provenance": { "locator": "https://slsa.dev/spec/v1.2/", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-010",
+      "title": "OWASP Application Security Verification Standard",
+      "classification": "technical_standard",
+      "authority": "community",
+      "scope": "Versioned application security verification requirements",
+      "version": "Pin the chosen baseline version",
+      "provenance": { "locator": "https://github.com/OWASP/ASVS", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-011",
+      "title": "OWASP Top 10:2025",
+      "classification": "guideline",
+      "authority": "community",
+      "scope": "Risk-awareness guidance for web application security; not a complete compliance standard",
+      "version": "2025",
+      "provenance": { "locator": "https://top10.owasp.org/2025/", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-012",
+      "title": "SEI Architecture Tradeoff Analysis Method collection",
+      "classification": "guideline",
+      "authority": "community",
+      "scope": "A scenario-based method for evaluating architecture trade-offs, risks and sensitivity points",
+      "version": "Unversioned collection page",
+      "provenance": { "locator": "https://www.sei.cmu.edu/library/architecture-tradeoff-analysis-method-collection/", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-013",
+      "title": "DORA software delivery performance metrics",
+      "classification": "guideline",
+      "authority": "community",
+      "scope": "Five delivery performance metrics: deployment frequency, change lead time, failed-deployment recovery, change-failure proportion and deployment rework",
+      "version": "Current five-metric model",
+      "provenance": { "locator": "https://dora.dev/guides/dora-metrics/", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-014",
+      "title": "Markdown Any Decision Records (MADR)",
+      "classification": "guideline",
+      "authority": "community",
+      "scope": "A Markdown format for recording significant architectural decisions with their context, considered options and consequences",
+      "version": "Unversioned project page",
+      "provenance": { "locator": "https://adr.github.io/madr/", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-015",
+      "title": "Building Evolutionary Architectures (Ford, Parsons, Kua)",
+      "classification": "guideline",
+      "authority": "community",
+      "scope": "Architectural fitness functions that verify architectural characteristics continually",
+      "version": "Unversioned publisher page",
+      "provenance": { "locator": "https://nealford.com/books/buildingevolutionaryarchitectures.html", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-016",
+      "title": "Jepsen consistency models reference",
+      "classification": "guideline",
+      "authority": "community",
+      "scope": "Definitions and relationships of distributed-system consistency models and their phenomena",
+      "version": "Unversioned reference page",
+      "provenance": { "locator": "https://jepsen.io/consistency", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-017",
+      "title": "Hexagonal architecture (ports and adapters), original description",
+      "classification": "pattern",
+      "authority": "community",
+      "scope": "Application core isolated from drivers and driven systems through ports and adapters",
+      "version": "Unversioned article",
+      "provenance": { "locator": "https://alistair.cockburn.us/hexagonal-architecture", "retrieved": "2026-12-23" }
+    },
+    {
+      "id": "REF-018",
+      "title": "Quality attribute scenarios (project note)",
+      "classification": "guideline",
+      "authority": "project",
+      "scope": "Six-part scenario format for documenting a quality attribute: source, stimulus, environment, artifact, response and response measure",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-review/references/quality-attributes.md#quality-attribute-scenarios" }
+    },
+    {
+      "id": "REF-019",
+      "title": "Modular monolith (project note)",
+      "classification": "pattern",
+      "authority": "project",
+      "scope": "One deployable unit split into modules with explicit, enforced boundaries",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-patterns/references/architecture-patterns.md#modular-monolith" }
+    },
+    {
+      "id": "REF-020",
+      "title": "Strangler fig (project note)",
+      "classification": "pattern",
+      "authority": "project",
+      "scope": "Incremental replacement of a legacy system behind a facade",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-migration/references/migration-deep-dive.md#strangler-fig" }
+    },
+    {
+      "id": "REF-021",
+      "title": "Microservices patterns (project note)",
+      "classification": "pattern",
+      "authority": "project",
+      "scope": "Decomposition, data management, communication and deployment patterns for microservices",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-microservices/references/microservices-patterns.md" }
+    },
+    {
+      "id": "REF-022",
+      "title": "Big ball of mud (project note)",
+      "classification": "anti_pattern",
+      "authority": "project",
+      "scope": "A system with no recognizable architecture and no enforced boundaries",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-antipatterns/references/anti-patterns-catalog.md#big-ball-of-mud" }
+    },
+    {
+      "id": "REF-023",
+      "title": "Distributed monolith (project note)",
+      "classification": "anti_pattern",
+      "authority": "project",
+      "scope": "Separately deployed services that are coupled so tightly that they must change and release together",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-antipatterns/references/anti-patterns-catalog.md#distributed-monolith" }
+    },
+    {
+      "id": "REF-024",
+      "title": "Vendor lock-in as an anti-pattern (project note)",
+      "classification": "anti_pattern",
+      "authority": "project",
+      "scope": "Architecture shaped so that leaving a vendor is economically impossible without that trade having been a conscious decision",
+      "version": "Repository content, no separate version",
+      "provenance": { "locator": "urn:arch-skills:skills/arch-antipatterns/references/anti-patterns-catalog.md#vendor-lock-in-as-anti-pattern" }
+    }
+  ],
+  "criteria": [
+    {
+      "id": "CRIT-001",
+      "title": "Quality requirements are testable scenarios",
+      "dimension": "design_fitness",
+      "description": "Whether the quality attributes the architecture claims to satisfy are stated as scenarios with a measurable response, so a review can test them.",
+      "source_refs": ["REF-001", "REF-012", "REF-018"]
+    },
+    {
+      "id": "CRIT-002",
+      "title": "The architecture description covers stakeholder concerns",
+      "dimension": "completeness",
+      "description": "Whether the architecture description identifies stakeholder concerns and addresses each one in a view.",
+      "source_refs": ["REF-002"]
+    },
+    {
+      "id": "CRIT-003",
+      "title": "Security risks are tied to verifiable controls",
+      "dimension": "security_privacy",
+      "description": "Whether the security verification baseline is recorded and each identified threat leads to a control and verification evidence.",
+      "source_refs": ["REF-003", "REF-010", "REF-011"]
+    },
+    {
+      "id": "CRIT-004",
+      "title": "Interface contracts are explicit",
+      "dimension": "integration_interoperability",
+      "description": "Whether interfaces are described in a stated machine-readable format and behave predictably on errors and retries.",
+      "source_refs": ["REF-004", "REF-005", "REF-006", "REF-007"]
+    },
+    {
+      "id": "CRIT-005",
+      "title": "Significant decisions are recorded with their alternatives",
+      "dimension": "trade_offs",
+      "description": "Whether significant architectural decisions keep their context, the options considered and their consequences.",
+      "source_refs": ["REF-014"]
+    },
+    {
+      "id": "CRIT-006",
+      "title": "Architectural characteristics are protected by fitness functions",
+      "dimension": "maintainability_evolution",
+      "description": "Whether the characteristics the architecture commits to are verified continually by executed checks.",
+      "source_refs": ["REF-015"]
+    },
+    {
+      "id": "CRIT-007",
+      "title": "Operational and delivery signals follow stated conventions",
+      "dimension": "deployment_operability",
+      "description": "Whether telemetry, delivery metrics and release provenance name the convention, definition and version they rely on.",
+      "source_refs": ["REF-008", "REF-009", "REF-013"]
+    },
+    {
+      "id": "CRIT-008",
+      "title": "Data consistency guarantees are specified",
+      "dimension": "data",
+      "description": "Whether the consistency an operation relies on is stated rather than assumed.",
+      "source_refs": ["REF-016"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "RULE-001",
+      "criterion_id": "CRIT-001",
+      "statement": "Each quality attribute that the architecture claims to satisfy is documented as a scenario with a source, a stimulus, an environment, an affected artifact, a response and a response measure.",
+      "applicability": {
+        "summary": "Applies to every quality attribute named as a design driver.",
+        "conditions": ["At least one quality attribute is named as a design driver"]
+      },
+      "evidence": [
+        "Quality attribute scenarios with all six parts filled in",
+        "Utility tree or equivalent list that links each scenario to a quality attribute"
+      ],
+      "source_refs": ["REF-012", "REF-018"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-002",
+      "criterion_id": "CRIT-001",
+      "statement": "The product-quality model and its edition, used to organize review concerns, are recorded.",
+      "applicability": {
+        "summary": "Applies when a product-quality model is the basis for organizing quality concerns.",
+        "conditions": ["The review or the architecture description names a product-quality model"]
+      },
+      "evidence": [
+        "Statement of the quality model and its edition"
+      ],
+      "source_refs": ["REF-001"],
+      "automatable": true
+    },
+    {
+      "id": "RULE-003",
+      "criterion_id": "CRIT-002",
+      "statement": "Each stakeholder concern recorded in the architecture description is addressed by at least one view.",
+      "applicability": {
+        "summary": "Applies when the architecture description follows a viewpoint-and-view structure.",
+        "conditions": ["The organization has adopted ISO/IEC/IEEE 42010 or an equivalent for architecture descriptions"]
+      },
+      "evidence": [
+        "List of stakeholders and their concerns",
+        "Mapping from each concern to the views that address it"
+      ],
+      "source_refs": ["REF-002"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-004",
+      "criterion_id": "CRIT-002",
+      "statement": "The architecture description states which edition of the architecture-description standard it follows.",
+      "applicability": {
+        "summary": "Applies when the organization has adopted an architecture-description standard.",
+        "conditions": ["The organization has adopted ISO/IEC/IEEE 42010"]
+      },
+      "evidence": [
+        "Edition statement in the architecture description"
+      ],
+      "source_refs": ["REF-002"],
+      "automatable": true
+    },
+    {
+      "id": "RULE-005",
+      "criterion_id": "CRIT-003",
+      "statement": "The security verification baseline, meaning the standard and its edition, is recorded.",
+      "applicability": {
+        "summary": "Applies when security requirements are verified against a published standard.",
+        "conditions": ["A security verification standard is used for review or assurance"]
+      },
+      "evidence": [
+        "Statement naming the security standard and its edition",
+        "Control or criterion identifiers taken from that edition"
+      ],
+      "source_refs": ["REF-010", "REF-011"],
+      "automatable": true
+    },
+    {
+      "id": "RULE-006",
+      "criterion_id": "CRIT-003",
+      "statement": "Each identified threat is linked to a planned control, to verification evidence and to a residual-risk disposition.",
+      "applicability": {
+        "summary": "Applies when a threat model or risk register exists for the design.",
+        "conditions": ["At least one threat is identified"]
+      },
+      "evidence": [
+        "Threat table with control, evidence and disposition columns filled in",
+        "Human disposition of residual risk"
+      ],
+      "source_refs": ["REF-010", "REF-011"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-007",
+      "criterion_id": "CRIT-003",
+      "statement": "Where OAuth 2.0 is used, the chosen client and flow follow the OAuth security best current practice, and a user token is never forwarded to an audience it was not issued for.",
+      "applicability": {
+        "summary": "Applies when a component uses OAuth 2.0 or OpenID Connect.",
+        "conditions": ["At least one component obtains or validates OAuth 2.0 tokens"]
+      },
+      "evidence": [
+        "Authentication flow description naming the client type and flow",
+        "Token audience and scope configuration for each resource"
+      ],
+      "source_refs": ["REF-003"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-008",
+      "criterion_id": "CRIT-004",
+      "statement": "Each HTTP API has a machine-readable contract written in a stated edition of the OpenAPI Specification.",
+      "applicability": {
+        "summary": "Applies to every HTTP API that the system exposes.",
+        "conditions": ["The system exposes at least one HTTP API"]
+      },
+      "evidence": [
+        "OpenAPI document that declares its edition",
+        "Contract checked in or published with the release"
+      ],
+      "source_refs": ["REF-006"],
+      "automatable": true
+    },
+    {
+      "id": "RULE-009",
+      "criterion_id": "CRIT-004",
+      "statement": "Each asynchronous channel and its messages are described in a stated edition of AsyncAPI.",
+      "applicability": {
+        "summary": "Applies where message channels cross a team or organization boundary.",
+        "conditions": ["The system publishes or consumes messages over at least one channel", "Interoperability across teams or organizations matters"]
+      },
+      "evidence": [
+        "AsyncAPI document that declares its edition",
+        "Channel and message list that matches the deployed brokers"
+      ],
+      "source_refs": ["REF-007"],
+      "automatable": true
+    },
+    {
+      "id": "RULE-010",
+      "criterion_id": "CRIT-004",
+      "statement": "Error responses of each HTTP API use the RFC 9457 problem details format, unless an existing published contract already fixes another documented error format.",
+      "applicability": {
+        "summary": "Applies to every HTTP API that the system exposes.",
+        "conditions": ["The system exposes at least one HTTP API"]
+      },
+      "evidence": [
+        "API contract showing the error media type of each operation",
+        "Reference to the published contract that fixes a different error format, where one applies"
+      ],
+      "source_refs": ["REF-004"],
+      "automatable": true
+    },
+    {
+      "id": "RULE-011",
+      "criterion_id": "CRIT-004",
+      "statement": "Each API operation that clients may retry states whether repeating it has the same intended effect on the server.",
+      "applicability": {
+        "summary": "Applies to operations that clients can safely or unsafely repeat.",
+        "conditions": ["The operation can be retried by a client or an intermediary"]
+      },
+      "evidence": [
+        "Contract text that states the retry behavior of the operation",
+        "Documented idempotency mechanism for operations that need one"
+      ],
+      "source_refs": ["REF-005"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-012",
+      "criterion_id": "CRIT-005",
+      "statement": "Each significant architectural decision is recorded with its context, the options considered and the consequences of the chosen option.",
+      "applicability": {
+        "summary": "Applies to decisions that are costly to reverse or affect several stakeholders.",
+        "conditions": ["The decision is significant by the organization's own threshold"]
+      },
+      "evidence": [
+        "Decision record with context, considered options and consequences",
+        "Link from the decision record to the design elements it affects"
+      ],
+      "source_refs": ["REF-014"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-013",
+      "criterion_id": "CRIT-006",
+      "statement": "Each architectural characteristic that the architecture commits to protecting is assessed by at least one fitness function, and the execution output for the assessed revision is available.",
+      "applicability": {
+        "summary": "Applies to characteristics that the architecture explicitly commits to.",
+        "conditions": ["The characteristic can be measured or checked objectively"]
+      },
+      "evidence": [
+        "Fitness function definitions linked to the characteristic",
+        "Execution output of the fitness functions for the assessed revision; a plan alone is not evidence of execution"
+      ],
+      "source_refs": ["REF-015"],
+      "automatable": true
+    },
+    {
+      "id": "RULE-014",
+      "criterion_id": "CRIT-007",
+      "statement": "Telemetry attribute names follow a stated, pinned version of the OpenTelemetry semantic conventions.",
+      "applicability": {
+        "summary": "Applies when the system emits OpenTelemetry telemetry.",
+        "conditions": ["At least one component emits OpenTelemetry traces, metrics or logs"]
+      },
+      "evidence": [
+        "Statement of the pinned semantic conventions version",
+        "Instrumentation configuration or telemetry sample that uses those names"
+      ],
+      "source_refs": ["REF-008"],
+      "automatable": true
+    },
+    {
+      "id": "RULE-015",
+      "criterion_id": "CRIT-007",
+      "statement": "Delivery performance is measured with the five DORA metrics, and the report records the definition version, the sampling window and the system scope.",
+      "applicability": {
+        "summary": "Applies when delivery performance is reported as an architecture or operability concern.",
+        "conditions": ["The organization reports delivery performance for the system"]
+      },
+      "evidence": [
+        "Metrics report with definition version, sampling window and system scope",
+        "Deployment-specific recovery reported separately from broad service recovery"
+      ],
+      "source_refs": ["REF-013"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-016",
+      "criterion_id": "CRIT-007",
+      "statement": "A claim about release provenance names the SLSA version and the build or source track properties that were actually verified.",
+      "applicability": {
+        "summary": "Applies when release provenance is claimed.",
+        "conditions": ["The release process claims a provenance or supply-chain level"]
+      },
+      "evidence": [
+        "Provenance attestation or verification result",
+        "Statement of the SLSA version and the verified properties"
+      ],
+      "source_refs": ["REF-009"],
+      "automatable": false
+    },
+    {
+      "id": "RULE-017",
+      "criterion_id": "CRIT-008",
+      "statement": "Each operation that reads or writes replicated or shared data states the consistency guarantee it relies on.",
+      "applicability": {
+        "summary": "Applies when data is replicated or shared across components or sites.",
+        "conditions": ["Data is replicated, partitioned or accessed by more than one component"]
+      },
+      "evidence": [
+        "Per-operation statement of the consistency model relied on",
+        "Test or analysis result that checks the stated guarantee under failure"
+      ],
+      "source_refs": ["REF-016"],
+      "automatable": false
+    }
+  ],
+  "decision_areas": [
+    {
+      "id": "AREA-001",
+      "title": "Architecture topology",
+      "scope": "Per scoped subsystem or profile",
+      "exclusive": true,
+      "options": [
+        { "id": "OPT-001", "title": "Monolith", "description": "One deployable unit with one codebase and one data store." },
+        { "id": "OPT-002", "title": "Modular monolith", "description": "One deployable unit with internal modules that have explicit boundaries." },
+        { "id": "OPT-003", "title": "Service-oriented architecture", "description": "Several services that share enterprise-level capabilities through defined contracts." },
+        { "id": "OPT-004", "title": "Microservices", "description": "Several independently deployable services, each owning its own capability." }
+      ]
+    },
+    {
+      "id": "AREA-002",
+      "title": "Interaction model",
+      "scope": "Per scoped interface or profile",
+      "exclusive": true,
+      "options": [
+        { "id": "OPT-005", "title": "Synchronous", "description": "Callers wait for a response from the callee." },
+        { "id": "OPT-006", "title": "Asynchronous", "description": "Callers do not wait; messages or events are delivered later." },
+        { "id": "OPT-007", "title": "Hybrid", "description": "Both synchronous and asynchronous interactions are used, each documented per interface." }
+      ]
+    },
+    {
+      "id": "AREA-003",
+      "title": "Data ownership",
+      "scope": "Per scoped data set or profile",
+      "exclusive": true,
+      "options": [
+        { "id": "OPT-008", "title": "Shared", "description": "Several components read and write the same data set." },
+        { "id": "OPT-009", "title": "Independently owned", "description": "Each data set has one owning component that alone writes it." },
+        { "id": "OPT-010", "title": "Hybrid", "description": "Some data sets are shared and others are independently owned, each documented." }
+      ]
+    },
+    {
+      "id": "AREA-004",
+      "title": "Deployment model",
+      "scope": "Per scoped workload or profile",
+      "exclusive": true,
+      "options": [
+        { "id": "OPT-011", "title": "Virtual machines", "description": "Workloads run on virtual machines that the team or its platform provisions and operates." },
+        { "id": "OPT-012", "title": "Containers", "description": "Workloads are packaged as containers and run on a container runtime or orchestrator." },
+        { "id": "OPT-013", "title": "Serverless", "description": "Workloads run as functions or managed services whose execution capacity the provider allocates on demand." },
+        { "id": "OPT-014", "title": "Hybrid", "description": "More than one of the above is used, each documented per workload." }
+      ]
+    },
+    {
+      "id": "AREA-005",
+      "title": "Availability topology",
+      "scope": "Per scoped service or profile",
+      "exclusive": true,
+      "options": [
+        { "id": "OPT-015", "title": "Single site", "description": "The service runs from one site, and losing that site interrupts it until it is restored." },
+        { "id": "OPT-016", "title": "Active-passive", "description": "One site serves traffic while another is kept ready to take over after a failure." },
+        { "id": "OPT-017", "title": "Active-active", "description": "Two or more sites serve traffic at the same time." }
+      ]
+    }
+  ],
+  "relationships": [
+    { "from": "REF-022", "type": "remedied_by", "to": "REF-020" },
+    { "from": "REF-022", "type": "remedied_by", "to": "REF-019" },
+    { "from": "REF-023", "type": "remedied_by", "to": "REF-019" },
+    { "from": "REF-024", "type": "remedied_by", "to": "REF-017" },
+    { "from": "REF-023", "type": "related_to", "to": "REF-021" }
+  ]
+}
