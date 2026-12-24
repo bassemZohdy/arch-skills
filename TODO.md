@@ -56,9 +56,10 @@ Open tasks are not implemented, and nothing here is approved governance policy.
 - [ ] **Create and update reuse:** demonstrate that authoring, change-impact
   analysis and design review use the same versioned catalog without duplicating
   rules or rewriting approved ADRs.
-- [ ] **Fitness function mapping:** map automatable rules to document, static
-  source and runtime verification, preserving planned-vs-executed distinction
-  and human adjudication for non-automatable checks.
+- [x] **Fitness function mapping:** done 2026-12-25.
+  [12 checks](review-catalog/README.md#checks-for-automatable-rules) cover the 9 automatable rules of the core
+  catalog, each marked as a document, static source or runtime check. The file is a plan without results:
+  only the output file of a check that ran can be cited as evidence. The other 33 rules stay with a person.
 - [ ] **Consumer API contracts:** specify app-neutral request/result envelopes, an unavailable
   status and the authentication boundary. The executor's assessment, dispositions and report schemas
   already cover frozen inputs, profile/catalog identity and version, structured findings,

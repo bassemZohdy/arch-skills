@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import re
 import subprocess
 import sys
@@ -17,8 +18,12 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import review_catalog  # noqa: E402
 import source_audit  # noqa: E402
 from review_catalog import CatalogError, coverage, coverage_line, schema_problems, validate_catalog, validate_file  # noqa: E402
+from review_catalog import automation_coverage, check_problems, checks_schema_problems, load_checks_schema  # noqa: E402
 
 SCHEMA_PATH = ROOT / "review-catalog" / "review-catalog.schema.json"
+CHECKS_SCHEMA_PATH = ROOT / "review-catalog" / "rule-checks.schema.json"
+CHECKS_PATH = ROOT / "review-catalog" / "checks" / "core.checks.json"
+FIXTURE_CHECKS_GLOB = "review-fixtures/*/submission/checks/*.json"
 EXAMPLE_PATH = ROOT / "review-catalog" / "examples" / "illustrative.catalog.json"
 SCRIPT_PATH = ROOT / "scripts" / "review_catalog.py"
 CATALOG_PATHS = sorted((ROOT / "review-catalog").glob("**/*.catalog.json"))
@@ -790,6 +795,247 @@ class ModuleTests(unittest.TestCase):
 
     def test_schema_path_points_into_review_catalog_folder(self):
         self.assertEqual(review_catalog.SCHEMA_PATH, SCHEMA_PATH)
+
+
+def load_core_catalog():
+    return json.loads(CORE_CATALOG_PATH.read_text(encoding="utf-8"))
+
+
+def load_core_checks():
+    return json.loads(CHECKS_PATH.read_text(encoding="utf-8"))
+
+
+def checks_with(change):
+    """Return a deep copy of the core checks file after one change(checks) call."""
+    checks = load_core_checks()
+    change(checks)
+    return checks
+
+
+def refs_in(node):
+    """Return every local $ref target name used anywhere in a schema node, as '#/$defs/<name>' strings."""
+    found = set()
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "$ref" and isinstance(value, str):
+                found.add(value)
+            found |= refs_in(value)
+    elif isinstance(node, list):
+        for item in node:
+            found |= refs_in(item)
+    return found
+
+
+class RuleChecksTests(unittest.TestCase):
+    def setUp(self):
+        self.catalog = load_core_catalog()
+
+    def problems(self, checks):
+        return check_problems(checks, self.catalog)
+
+    def run_checks_cli(self, checks_path):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT_PATH), "validate-checks", str(checks_path),
+             "--catalog", str(CORE_CATALOG_PATH)],
+            cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8",
+        )
+
+    def write_checks(self, directory, checks):
+        path = Path(directory) / "checks.json"
+        path.write_text(json.dumps(checks), encoding="utf-8")
+        return path
+
+    def test_core_checks_validate_against_core_catalog(self):
+        self.assertEqual(self.problems(load_core_checks()), [])
+
+    def test_core_checks_command_exits_zero_with_three_kinds_of_line(self):
+        result = self.run_checks_cli(CHECKS_PATH)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        lines = result.stdout.splitlines()
+        self.assertEqual(len(lines), 3, result.stdout)
+        self.assertEqual(lines[0], f"VALID: core-checks 0.1.0 ({CHECKS_PATH})")
+        self.assertEqual(lines[1], "automatable rules with a check: 9/9; rules for a person: 33")
+        self.assertEqual(
+            lines[2],
+            "left to a person: RULE-010: Reference to the published contract that fixes a different error format, "
+            "where one applies",
+        )
+
+    def test_repeated_check_id_is_a_problem(self):
+        checks = checks_with(lambda c: c["checks"].append(copy.deepcopy(c["checks"][1])))
+        self.assertIn("duplicate check id CHK-002 appears 2 times", self.problems(checks))
+
+    def test_rule_of_another_catalog_is_a_problem(self):
+        checks = checks_with(lambda c: c["checks"][0].update(rule="other-catalog/RULE-002"))
+        self.assertEqual(
+            self.problems(checks),
+            ["CHK-001: rule other-catalog/RULE-002 belongs to another catalog, not core-architecture-knowledge",
+             "RULE-002 is automatable but has no check"],
+        )
+
+    def test_nonexistent_rule_is_a_problem(self):
+        checks = checks_with(lambda c: c["checks"][0].update(rule="core-architecture-knowledge/RULE-999"))
+        self.assertEqual(
+            self.problems(checks),
+            ["CHK-001: rule core-architecture-knowledge/RULE-999 does not exist in the catalog",
+             "RULE-002 is automatable but has no check"],
+        )
+
+    def test_rule_that_needs_a_person_is_a_problem(self):
+        checks = checks_with(lambda c: c["checks"][0].update(rule="core-architecture-knowledge/RULE-001"))
+        problems = self.problems(checks)
+        self.assertIn(
+            "CHK-001: rule core-architecture-knowledge/RULE-001 is not automatable: it needs a person's judgment, "
+            "a check cannot replace it",
+            problems,
+        )
+
+    def test_changed_rule_wording_is_a_problem(self):
+        checks = checks_with(lambda c: c["checks"][0].update(target_hash="0" * 64))
+        self.assertEqual(
+            self.problems(checks),
+            ["CHK-001: target_hash does not match rule core-architecture-knowledge/RULE-002; "
+             "the rule changed, reread this check"],
+        )
+
+    def test_covers_text_that_is_not_evidence_is_a_problem(self):
+        checks = checks_with(lambda c: c["checks"][0].update(covers=["Not an evidence item of the rule"]))
+        self.assertEqual(
+            self.problems(checks),
+            ["CHK-001: covers text 'Not an evidence item of the rule' is not an evidence item of rule RULE-002"],
+        )
+
+    def test_automatable_rule_without_check_is_a_problem(self):
+        checks = checks_with(lambda c: c["checks"].pop(0))
+        self.assertEqual(self.problems(checks), ["RULE-002 is automatable but has no check"])
+
+    def test_schema_problems_come_first_and_alone(self):
+        def break_everything(c):
+            c["checks_version"] = "not-semver"
+            c["checks"][0]["target_hash"] = "0" * 64
+        problems = self.problems(checks_with(break_everything))
+        self.assertEqual(len(problems), 1)
+        self.assertTrue(problems[0].startswith("checks_version"), problems)
+
+    def test_problem_lines_escape_text_from_the_file(self):
+        def add_newline(c):
+            c["checks"][0]["covers"] = ["x\nFAKE LINE"]
+        with tempfile.TemporaryDirectory() as directory:
+            path = self.write_checks(directory, checks_with(add_newline))
+            result = self.run_checks_cli(path)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("covers text 'x\\nFAKE LINE' is not an evidence item", result.stderr)
+        self.assertNotIn("\nFAKE LINE", result.stderr)
+
+    def test_text_a_narrow_console_cannot_encode_exits_one_without_traceback(self):
+        def add_arabic(c):
+            c["checks"][0]["covers"] = ["\u0645\u0644\u0641 \u062a\u0642\u064a\u064a\u0645"]
+        with tempfile.TemporaryDirectory() as directory:
+            path = self.write_checks(directory, checks_with(add_arabic))
+            env = dict(os.environ, PYTHONIOENCODING="cp1252")
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT_PATH), "validate-checks", str(path), "--catalog", str(CORE_CATALOG_PATH)],
+                cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", env=env,
+            )
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("\\u0645", result.stderr)
+
+    def test_changed_hash_fails_through_the_command_line_with_exit_one(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = self.write_checks(directory, checks_with(lambda c: c["checks"][0].update(target_hash="0" * 64)))
+            result = self.run_checks_cli(path)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(result.stderr.splitlines()[0], f"INVALID: {path}")
+        self.assertIn("CHK-001: target_hash does not match rule core-architecture-knowledge/RULE-002", result.stderr)
+
+    def test_unreadable_checks_file_fails_through_the_command_line(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = self.run_checks_cli(Path(directory) / "missing.json")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("cannot read", result.stderr)
+
+    def test_invalid_catalog_is_refused_before_the_checks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            bad_catalog = Path(directory) / "catalog.json"
+            bad_catalog.write_text("{}", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT_PATH), "validate-checks", str(CHECKS_PATH), "--catalog", str(bad_catalog)],
+                cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8",
+            )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stderr.splitlines()[0], f"INVALID: {bad_catalog}")
+
+    def test_coverage_counts_and_lists_only_uncovered_evidence(self):
+        coverage_summary = automation_coverage(load_core_checks(), self.catalog)
+        self.assertEqual(coverage_summary["automatable"], 9)
+        self.assertEqual(coverage_summary["with_check"], 9)
+        self.assertEqual(coverage_summary["for_person"], 33)
+        self.assertEqual([rule_id for rule_id, _ in coverage_summary["left"]], ["RULE-010"])
+
+
+class RuleChecksSchemaTests(unittest.TestCase):
+    def test_schema_refuses_fields_that_would_record_a_result_or_state(self):
+        for field in ("result", "state", "status"):
+            with self.subTest(field=field):
+                checks = load_core_checks()
+                checks["checks"][0][field] = "pass"
+                problems = checks_schema_problems(checks)
+                self.assertTrue(any(f"'{field}' was unexpected" in problem for problem in problems), problems)
+
+    def test_schema_says_it_has_no_field_for_a_result(self):
+        self.assertIn("no field for a result", load_checks_schema()["description"])
+
+    def test_schema_refuses_a_repeated_covers_text_and_an_empty_covers_list(self):
+        duplicated = checks_with(lambda c: c["checks"][0].update(covers=["Statement of the quality model and its edition"] * 2))
+        self.assertTrue(checks_schema_problems(duplicated))
+        empty = checks_with(lambda c: c["checks"][0].update(covers=[]))
+        self.assertTrue(checks_schema_problems(empty))
+
+    def test_schema_is_valid_draft_2020_12_with_identity_and_proposal_title(self):
+        schema = json.loads(CHECKS_SCHEMA_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
+        self.assertEqual(schema["$id"], "urn:arch-skills:rule-checks:schema:1.0.0")
+        self.assertIn("(proposal, not an approved standard)", schema["title"])
+        Draft202012Validator.check_schema(schema)
+
+    def test_schema_has_no_unused_defs(self):
+        schema = json.loads(CHECKS_SCHEMA_PATH.read_text(encoding="utf-8"))
+        used = refs_in(schema)
+        for name in schema["$defs"]:
+            with self.subTest(definition=name):
+                self.assertIn(f"#/$defs/{name}", used)
+
+    def test_core_checks_file_is_marked_proposed_not_approved(self):
+        self.assertEqual(load_core_checks()["status"], "proposed")
+
+
+class RuleChecksCoverageTests(unittest.TestCase):
+    def test_every_kind_is_used_by_the_core_checks(self):
+        kinds = load_checks_schema()["$defs"]["check"]["properties"]["kind"]["enum"]
+        used = {check["kind"] for check in load_core_checks()["checks"]}
+        self.assertEqual(used, set(kinds))
+
+    def test_no_check_names_a_rule_that_needs_a_person(self):
+        catalog = load_core_catalog()
+        person_rules = {f"{catalog['catalog_id']}/{rule['id']}" for rule in catalog["rules"] if not rule["automatable"]}
+        named = {check["rule"] for check in load_core_checks()["checks"]}
+        self.assertEqual(named & person_rules, set())
+        self.assertEqual(len(person_rules), 33)
+
+    def test_fixture_check_outputs_name_a_core_check_with_the_same_rule(self):
+        checks_by_id = {check["id"]: check for check in load_core_checks()["checks"]}
+        fixtures = sorted((ROOT / "tests").glob(FIXTURE_CHECKS_GLOB))
+        self.assertTrue(fixtures)
+        for path in fixtures:
+            with self.subTest(fixture=path.name):
+                output = json.loads(path.read_text(encoding="utf-8"))
+                self.assertIn(output["check_id"], checks_by_id)
+                self.assertEqual(output["rule"], checks_by_id[output["check_id"]]["rule"])
+                for field in ("result", "tool", "revision", "environment", "executed_at"):
+                    self.assertIn(field, output)
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 
 from dap.persistence import canonical_json, content_hash
-from review_catalog import CatalogError, load_json, validation_lines
+from review_catalog import CatalogError, emit, load_json, printable, validation_lines  # noqa: F401 (re-exported)
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_DIR = ROOT / "review-catalog"
@@ -120,23 +120,6 @@ def id_problems(document, id_field, label):
     if content_id(document, id_field) == document[id_field]:
         return []
     return [f"{id_field} does not match the {label} content"]
-
-
-def printable(text):
-    """Return text with every non-printable character (newlines, control codes, lone surrogates) escaped.
-
-    Ordinary text, including non-ASCII letters and punctuation, is kept. Text from input files is shown
-    this way so that it cannot start a fake output line or send terminal escape sequences.
-    """
-    return "".join(char if char.isprintable() else char.encode("unicode_escape").decode("ascii")
-                   for char in text)
-
-
-def emit(stream, text):
-    """Write one line to a stream: escape non-printable text, and replace what the console cannot encode."""
-    encoding = getattr(stream, "encoding", None) or "utf-8"
-    line = printable(text).encode(encoding, "backslashreplace").decode(encoding)
-    stream.write(line + "\n")
 
 
 def report_refusal(exc, header):

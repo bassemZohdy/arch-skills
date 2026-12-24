@@ -34,6 +34,7 @@ Schema 1.1.0 adds optional `relationships` between sources (`remedied_by` from a
 - `taxonomy.md`: definitions of the schema's enumerated values. A test fails when the schema and this page disagree.
 - `examples/illustrative.catalog.json`: a small illustrative catalog. Topology, interaction model and data ownership are separate decision areas, so event-driven communication does not compete with microservices.
 - `catalogs/core.catalog.json`: the curated starting set, status `proposed`.
+- `rule-checks.schema.json` and `checks/core.checks.json`: what an [automated check](#checks-for-automatable-rules) can look at for each automatable rule of the core catalog, status `proposed`.
 - `evaluation-profile.schema.json`, `evaluation-snapshot.schema.json` (version 1.1.0), `evaluation-exceptions.schema.json`, `evaluation-request.schema.json` (version 1.0.0): the contracts of the profile resolver.
 - `evaluation-assessment.schema.json`, `evaluation-dispositions.schema.json`, `evaluation-report.schema.json`: the contracts of the design-review executor, version 1.0.0.
 - `examples/organization.profile.json`, `examples/payments.*.json` and `examples/payments-submission/`: one illustrative review from the profiles to the report, with the exact snapshot and report it must produce.
@@ -59,6 +60,27 @@ For a catalog whose status is `proposed` or `approved`, tests check every source
 
 `provenance.retrieved` is the date this session fetched the page and found the expected title or terms. It is not a re-audit of any claim. The two ISO pages block automated fetching, so they carry no `retrieved` date. No source carries a `license`, because none was verified.
 
+## Checks for automatable rules
+
+9 of the 42 rules are marked `automatable`. `checks/core.checks.json` maps each of them to one or more checks. It says what the check looks at, when it passes, which of the rule's evidence its output can supply, and what it cannot tell.
+
+| Kind | The check looks at |
+| --- | --- |
+| `document` | Architecture descriptions, policies and records |
+| `static_source` | Contracts, configuration and code in a repository |
+| `runtime` | A running system, or the output of a run in a named environment |
+
+- **The file is a plan.** It holds no results, so a planned check can never look like an executed one. It ships no runner. A project implements the checks with its own tools, as `arch-fitness` describes.
+- **A check that ran leaves an output file.** The file names the check, the rule, the result, the tool, the revision, the environment and the time. Put it in the submission, and the assessor can cite it as evidence, for example `checks/openapi-edition.json#/result`. A check that did not run has no file, so there is nothing to cite. The [review fixtures](../tests/review-fixtures/README.md) contain three such files.
+- **The assessor still records the result of the rule.** Most checks cover only part of a rule's evidence, and `limits` says what a check cannot tell.
+- **The other 33 rules need a person's judgment.** The validator refuses a check for a rule that is not `automatable`.
+
+```sh
+python scripts/review_catalog.py validate-checks review-catalog/checks/core.checks.json --catalog review-catalog/catalogs/core.catalog.json
+```
+
+Each check carries the `target_hash` of its rule. When the wording of a rule changes, validation fails until someone has reread its checks and updated the hash.
+
 ## Validate
 
 ```sh
@@ -77,7 +99,8 @@ Tests: `python -m unittest discover -s tests -p "test_review_catalog.py"`. They 
 3. Write each rule as a predicate that evidence can settle, using the skill's own claim and no stronger.
 4. Keep every dimension covered: each dimension needs a criterion that at least one rule references. A test fails otherwise, which also catches a dimension added to the schema later.
 5. Bump `catalog_version`, run the validator and the tests.
-6. Refresh the payments example, which pins this catalog by version and hash (see [below](#refreshing-the-example)). A test fails until you do.
+6. If you changed a rule that is `automatable`, or added one, update its [checks](#checks-for-automatable-rules). A test fails until you do.
+7. Refresh the payments example, which pins this catalog by version and hash (see [below](#refreshing-the-example)). A test fails until you do.
 
 ## Evaluation profiles
 
