@@ -1,6 +1,7 @@
 """Explicit byte snapshots; evaluation never rereads mutable inputs mid-calculation."""
 from __future__ import annotations
 
+import bisect
 import hashlib
 import json
 import re
@@ -16,13 +17,86 @@ REQUIRED = set(FILES.values()) | {"architecture.md", "process/config.json", "pro
 MIN_QUOTE = 12  # shortest verbatim quote accepted as a non-heading text locator
 
 
+WORD_CHAR = re.compile(r"\w")
+QUOTE = re.compile(r"[\"']")
+
+
+def _id_starts(body):
+    """Offsets of each `id=` that a tag may cite: a word boundary before it and a non-empty quoted value."""
+    starts = []
+    for match in re.finditer(r"id=", body):
+        i = match.start()
+        if i < 1 or WORD_CHAR.match(body, i - 1) or i + 4 >= len(body):
+            continue
+        if body[i + 3] in "\"'" and body[i + 4] not in "\"'":
+            starts.append(i)
+    return starts
+
+
+def _id_values(body):
+    """Id values captured the way the original tag pattern captured them, in one linear pass.
+
+    Within the stretch from a `<` to the next `>`, the greedy pattern keeps only the last valid
+    `id=` that starts at least two characters after that `<`. The value runs to the next quote
+    character, even across a `>`, and scanning resumes after it. One regex cannot do this
+    without rescanning to the next `>` for every `<`, which is quadratic on hostile text.
+    """
+    starts = _id_starts(body)
+    closers = [match.start() for match in re.finditer(">", body)]
+    values = []
+    pos = 0
+    while True:
+        opener = body.find("<", pos)
+        if opener < 0:
+            return values
+        after = bisect.bisect_right(closers, opener)
+        closer = closers[after] if after < len(closers) else len(body)
+        last = bisect.bisect_left(starts, closer) - 1
+        if last < 0 or starts[last] < opener + 2:
+            pos = closer
+            continue
+        start = starts[last] + 4
+        quote = QUOTE.search(body, start)
+        end = quote.start() if quote else len(body)
+        values.append(body[start:end])
+        pos = end
+
+
+def _heading_title(line):
+    """Title captured from an ATX heading line, or None, as the original heading pattern gave it.
+
+    The original pattern tries every title length and rescans the closing run each time, which is
+    quadratic on a long run of spaces. Here the closing run is found from the end of the line instead.
+    """
+    text = line.lstrip(" ")
+    if len(line) - len(text) > 3:
+        return None
+    level = len(text) - len(text.lstrip("#"))
+    if not 1 <= level <= 6 or len(text) == level or not text[level].isspace():
+        return None
+    spaced = text[level:]
+    title = spaced.lstrip()
+    if not title:
+        # The pattern needs one character of title, so only a run of two or more spaces matches.
+        return "" if len(spaced) >= 2 else None
+    core = title.rstrip()
+    closing = len(core) - len(core.rstrip("#"))
+    before = core[:len(core) - closing]
+    if 0 < closing < len(core) and before[-1].isspace():
+        return before.rstrip()
+    return core
+
+
 def anchors(body):
-    """Markdown ATX headings and explicit id attributes that a locator fragment may cite."""
-    values = set(re.findall(r'<[^>]+\bid=["\']([^"\']+)', body))
+    """Markdown ATX headings and explicit id attributes that a locator fragment may cite.
+
+    Linear in the length of body, so hostile text cannot stall the validator.
+    """
+    values = set(_id_values(body))
     for line in body.splitlines():
-        heading = re.match(r"^ {0,3}#{1,6}\s+(.+?)(?:\s+#+)?\s*$", line)
-        if heading:
-            values.add(" ".join(heading[1].split()))
+        title = _heading_title(line)
+        if title is not None:
+            values.add(" ".join(title.split()))
     return values
 
 
@@ -51,6 +125,49 @@ def local_path(root, name):
     if not resolved.parts or resolved.parts[0] == 'evaluations' or resolved.name.endswith('.lock'):
         raise ContractError(f"generated/lock artifact cannot be assessed: {name}")
     return path
+
+
+def resolve_locator(data, locator):
+    """Resolve local, frozen evidence; remote citations need a captured source record.
+
+    ``data`` maps each artifact name to its bytes. A fragment is a JSON pointer
+    (``requirements.json#/0/id``), an exact Markdown heading or id attribute
+    (``architecture.md#3. Context and Scope``) or, for other text, a verbatim quote of
+    at least MIN_QUOTE characters. A short word that merely occurs somewhere in the
+    file does not resolve. Unreadable or too deeply nested JSON does not resolve.
+    """
+    if not isinstance(locator, str):
+        return False
+    name, _, fragment = locator.partition("#")
+    if name not in data or name.startswith("@"):
+        return False
+    body = normalized(name, data[name]).decode("utf-8", errors="replace")
+    if not body.strip():
+        return False
+    if not fragment:
+        return True
+    if fragment.startswith("/"):
+        try:
+            item = json.loads(body)
+            for part in fragment[1:].split("/"):
+                if re.search(r'~(?![01])', part):
+                    return False
+                part = part.replace("~1", "/").replace("~0", "~")
+                if isinstance(item, list):
+                    if not re.fullmatch(r'0|[1-9][0-9]*', part):
+                        return False
+                    item = item[int(part)]
+                else:
+                    item = item[part]
+            return item is not None and item != ""
+        except (ValueError, KeyError, TypeError, IndexError, RecursionError):
+            return False
+    if name.endswith(".json"):
+        return False  # JSON evidence must cite a pointer, not a substring
+    quote = " ".join(fragment.split())
+    if quote in anchors(body):
+        return True
+    return len(quote) >= MIN_QUOTE and quote in " ".join(body.split())
 
 
 class Snapshot:
@@ -93,45 +210,8 @@ class Snapshot:
             raise ContractError(f"invalid/missing assessed JSON {name}: {exc}") from exc
 
     def evidence(self, locator):
-        """Resolve local, frozen evidence; remote citations need a captured source record.
-
-        A fragment is a JSON pointer (``requirements.json#/0/id``), an exact Markdown
-        heading or id attribute (``architecture.md#3. Context and Scope``) or, for
-        other text, a verbatim quote of at least MIN_QUOTE characters. A short word
-        that merely occurs somewhere in the file does not resolve.
-        """
-        if not isinstance(locator, str):
-            return False
-        name, _, fragment = locator.partition("#")
-        if name not in self.data or name.startswith("@"):
-            return False
-        body = normalized(name, self.data[name]).decode("utf-8", errors="replace")
-        if not body.strip():
-            return False
-        if not fragment:
-            return True
-        if fragment.startswith("/"):
-            try:
-                item = json.loads(body)
-                for part in fragment[1:].split("/"):
-                    if re.search(r'~(?![01])', part):
-                        return False
-                    part = part.replace("~1", "/").replace("~0", "~")
-                    if isinstance(item, list):
-                        if not re.fullmatch(r'0|[1-9][0-9]*', part):
-                            return False
-                        item = item[int(part)]
-                    else:
-                        item = item[part]
-                return item is not None and item != ""
-            except (ValueError, KeyError, TypeError, IndexError):
-                return False
-        if name.endswith(".json"):
-            return False  # JSON evidence must cite a pointer, not a substring
-        quote = " ".join(fragment.split())
-        if quote in anchors(body):
-            return True
-        return len(quote) >= MIN_QUOTE and quote in " ".join(body.split())
+        """Resolve a locator against this snapshot's frozen bytes; see resolve_locator."""
+        return resolve_locator(self.data, locator)
 
     def subject_hash(self):
         # Approval/checkpoint/assessment records bind this subject without a self-reference.

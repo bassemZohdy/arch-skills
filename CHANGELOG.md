@@ -14,6 +14,9 @@ Notable changes to this repository. Versions are the `version` of the generated 
 - `scripts/review_catalog.py` refuses JSON files that repeat a key, contain `NaN` or `Infinity`, or are not UTF-8. Python's JSON parser silently keeps the last of two repeated keys.
 - ADR-0001 and the architecture review model describe enforcement (mandatory or advisory) and human review as two settings instead of one.
 
+### Fixed
+- Plugin 0.3.2: the DAP validator resolves evidence locators in linear time. Before, a file with about 40 KB of `<` characters or of spaces in a heading line kept it busy for more than ten seconds, and a larger one stalled it. It also reports deeply nested JSON evidence as not resolved instead of stopping with an error. Results for all other input are the same, so the evaluator version does not change. The directory edition contains no scripts and is unchanged.
+
 ## [0.3.0] - 2026-12-15
 
 ### Changed

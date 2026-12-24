@@ -1,10 +1,13 @@
 from __future__ import annotations
 import json
 from pathlib import Path
+import random
+import re
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 
 from dap_fixture import ROOT, make_project, bind_project, write
@@ -12,11 +15,69 @@ from dap.contracts import ContractError, validate_config, validate_records
 from dap.persistence import ConcurrentRevisionError, content_hash, exclusive_lock, load_checkpoint, save_checkpoint
 from dap.publishing import publish_report
 from dap.scoring import display_score, evaluate_project, expected_checks
-from dap.snapshot import Snapshot, local_path, report_is_stale
+from dap.snapshot import Snapshot, anchors, local_path, report_is_stale
 from dap.workflow import route, plan_change, interview_status
+
+# The original regular expressions: the reference that anchors() must reproduce exactly.
+REFERENCE_ID = re.compile(r'<[^>]+\bid=["\']([^"\']+)')
+REFERENCE_HEADING = re.compile(r"^ {0,3}#{1,6}\s+(.+?)(?:\s+#+)?\s*$")
+
+
+def reference_anchors(body):
+    """Return the anchor set produced by the original regex-based implementation."""
+    values = set(REFERENCE_ID.findall(body))
+    for line in body.splitlines():
+        heading = REFERENCE_HEADING.match(line)
+        if heading:
+            values.add(" ".join(heading[1].split()))
+    return values
+
+
+def random_texts(seed, tokens, count, max_tokens):
+    """Yield reproducible pseudo-random strings assembled from the given tokens."""
+    rng = random.Random(seed)
+    for _ in range(count):
+        yield "".join(rng.choice(tokens) for _ in range(rng.randint(0, max_tokens)))
 
 
 class DAPTests(unittest.TestCase):
+    def test_anchors_match_reference_on_edge_cases(self):
+        cases = ['<a id="one" id="two">', '<p data-id="x">', '<a id="a>b">', '<a id="unclosed',
+                 '<a id="">', "<a id=''>", '<a id="c" d="e', "x<a\tid='q'>", '<xid="w">', '<<id="v">',
+                 '# #', '# Title##', '# Title # #', '# Title   ', '# a  ## ', '#  ', '#   ', '# ',
+                 '#######  seven', '    # four', '   # three', '#\u00a0Title\u00a0#', '#\u3000\u3000',
+                 '# \u2003x\u2003', '#\tTitle\t#\t', '#x', '#\x1fT\x1f']
+        for body in cases:
+            self.assertEqual(anchors(body), reference_anchors(body), repr(body))
+
+    def test_anchors_match_reference_on_random_text(self):
+        markup = ['<', '>', 'id=', 'i', 'd', '=', '"', "'", ' ', '\t', '\n', '#', 'a', '-', '_']
+        headings = ['#', ' ', '\t', 'a', '\u00a0', '\n', '\r', '\x1f', '#']
+        for seed, tokens in ((1, markup), (2, headings)):
+            for text in random_texts(seed, tokens, 20000, 40):
+                self.assertEqual(anchors(text), reference_anchors(text), repr(text))
+
+    def test_anchors_is_linear_on_hostile_text(self):
+        size = 1_000_000
+        hostile = {
+            "less-than": "<" * size,
+            "tag-open": "<a " * (size // 3),
+            "heading-spaces": "# a" + " " * size + "b",
+            "tag-pairs": "<>" * (size // 2),
+            "id-without-space": "<xid=" * (size // 5),
+            "id-with-attributes": '<a id="b" ' * (size // 10),
+        }
+        for name, text in hostile.items():
+            with self.subTest(pattern=name):
+                started = time.perf_counter()
+                anchors(text)
+                self.assertLess(time.perf_counter() - started, 10)
+
+    def test_deeply_nested_json_pointer_does_not_resolve(self):
+        snapshot = Snapshot(self.project)
+        snapshot.data["deep.json"] = b"[" * 200000 + b"]" * 200000
+        self.assertFalse(snapshot.evidence("deep.json#/0"))
+
     def test_manifest_rejects_noncanonical_and_generated_path_aliases(self):
         for name in ('./evaluations/report.json', 'evaluations//report.json',
                      'process//config.json', './requirements.json', 'requirements.json/'):

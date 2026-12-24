@@ -210,7 +210,7 @@
     "scripts/dap/persistence.py": "4b6ea0c4afc44c7663955cef5f664a5c8ada336d8f71343cfde4991f063bcb3c",
     "scripts/dap/publishing.py": "ceb86df0d4d818d5d5e3031ef02b47bc18bbbca760c1325ebb36e7e859ff2001",
     "scripts/dap/scoring.py": "1b6e365579b7a5752b690da9f57df8f93bc2d291d938835e82451bc27c05d476",
-    "scripts/dap/snapshot.py": "2a4842b9f49a0993474796562791465b486afbd98913e13b196371c679de9486",
+    "scripts/dap/snapshot.py": "8144ecf82f8b826d993910a4eb7773e00ed5bbcfca1ee126a571cffb65c1b46c",
     "scripts/dap/workflow.py": "3a88fb1a7b9990981a819e04596dfb79578380e319bdd9b44b53719a625278d0",
     "scripts/dap_adapter.py": "16425c809c706336d05f9831fe237229b7b6aac736396d958da42f45d7fc5267",
     "scripts/dap_checkpoint.py": "2d34a6a7381f4379b601318806e66e0b1a6ec5244d5172af5eadab990ada5f82",
