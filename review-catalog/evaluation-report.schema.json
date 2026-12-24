@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:arch-skills:evaluation-report:schema:1.0.0",
+  "title": "Evaluation report, schema 1.0.0 (proposal, not an approved standard)",
+  "description": "The frozen outcome of one submission against one snapshot: an outcome per rule and decision area, and the gate. scripts/review_design.py computes it; nothing in it is a score.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "report_id", "snapshot_id", "authority", "as_of", "scope_id", "submission", "inputs", "gate", "rules", "decision_areas", "assessments_not_used", "dispositions_not_applied"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "report_id": { "$ref": "#/$defs/sha256" },
+    "snapshot_id": { "$ref": "#/$defs/sha256" },
+    "authority": { "enum": ["approved", "unapproved"] },
+    "as_of": { "$ref": "#/$defs/timestamp" },
+    "scope_id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "submission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["submission_id", "baseline_revision", "baseline_hash"],
+      "properties": {
+        "submission_id": { "$ref": "#/$defs/text" },
+        "baseline_revision": { "$ref": "#/$defs/text" },
+        "baseline_hash": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["organization_profile", "scoped_profile", "exceptions", "request", "catalogs", "assessment", "dispositions"],
+      "properties": {
+        "organization_profile": { "$ref": "#/$defs/profileInput" },
+        "scoped_profile": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/profileInput" } ] },
+        "exceptions": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/input" } ] },
+        "request": { "$ref": "#/$defs/input" },
+        "catalogs": { "type": "array", "items": { "$ref": "#/$defs/catalogInput" } },
+        "assessment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "status", "content_hash", "assessed_by", "assessed_at"],
+          "properties": {
+            "id": { "$ref": "#/$defs/text" },
+            "status": { "$ref": "#/$defs/text" },
+            "content_hash": { "$ref": "#/$defs/sha256" },
+            "assessed_by": { "$ref": "#/$defs/text" },
+            "assessed_at": { "$ref": "#/$defs/timestamp" }
+          }
+        },
+        "dispositions": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/input" } ] }
+      }
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result", "reasons", "advisory_limits", "accepted_exceptions"],
+      "properties": {
+        "result": { "enum": ["pass", "fail", "needs_review"] },
+        "reasons": { "type": "array", "items": { "$ref": "#/$defs/reason" } },
+        "advisory_limits": { "type": "array", "items": { "$ref": "#/$defs/limit" } },
+        "accepted_exceptions": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/qualifiedRef" } }
+      }
+    },
+    "rules": { "type": "array", "items": { "$ref": "#/$defs/ruleEntry" } },
+    "decision_areas": { "type": "array", "items": { "$ref": "#/$defs/areaEntry" } },
+    "assessments_not_used": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref", "reasons"],
+        "properties": {
+          "ref": { "$ref": "#/$defs/qualifiedRef" },
+          "reasons": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }
+        }
+      }
+    },
+    "dispositions_not_applied": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "target", "reasons"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^DSP-[0-9]{3,}$" },
+          "target": { "$ref": "#/$defs/qualifiedRef" },
+          "reasons": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "timestamp": {
+      "description": "RFC 3339 date-time with seconds and an explicit offset. Real calendar dates are checked by the executor.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "semver": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "kebabId": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "qualifiedRef": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/(RULE|AREA|CRIT|REF)-[0-9]{3,}$" },
+    "locators": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "severity": { "enum": ["critical", "high", "medium", "low"] },
+    "openRecord": { "type": "object", "required": ["id"] },
+    "profileInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "status", "content_hash"],
+      "properties": {
+        "id": { "$ref": "#/$defs/kebabId" },
+        "version": { "$ref": "#/$defs/semver" },
+        "status": { "$ref": "#/$defs/text" },
+        "content_hash": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "catalogInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "status", "content_hash"],
+      "properties": {
+        "id": { "$ref": "#/$defs/kebabId" },
+        "version": { "$ref": "#/$defs/semver" },
+        "status": { "$ref": "#/$defs/text" },
+        "content_hash": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "status", "content_hash"],
+      "properties": {
+        "id": { "$ref": "#/$defs/text" },
+        "status": { "$ref": "#/$defs/text" },
+        "content_hash": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "reason": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "effect", "refs", "severity"],
+      "properties": {
+        "code": { "enum": ["mandatory_failed", "mandatory_unknown", "review_not_confirmed", "advisory_limit_exceeded", "nothing_checked", "not_approved"] },
+        "effect": { "enum": ["fail", "needs_review"] },
+        "refs": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/qualifiedRef" } },
+        "severity": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/severity" } ] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "code": { "const": "mandatory_failed" } }, "required": ["code"] },
+          "then": { "properties": { "effect": { "const": "fail" } } },
+          "else": { "properties": { "effect": { "const": "needs_review" } } }
+        },
+        {
+          "if": { "properties": { "code": { "const": "advisory_limit_exceeded" } }, "required": ["code"] },
+          "then": { "properties": { "severity": { "$ref": "#/$defs/severity" } } },
+          "else": { "properties": { "severity": { "type": "null" } } }
+        }
+      ]
+    },
+    "limit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["severity", "max", "counted"],
+      "properties": {
+        "severity": { "$ref": "#/$defs/severity" },
+        "max": { "type": "integer", "minimum": 0 },
+        "counted": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/qualifiedRef" } }
+      }
+    },
+    "humanReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "status", "disposition"],
+      "properties": {
+        "required": { "type": "boolean" },
+        "status": { "enum": ["not_needed", "pending", "confirmed", "rejected"] },
+        "disposition": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/openRecord" } ] }
+      }
+    },
+    "ruleEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "statement", "criterion_ref", "source_refs", "target_hash", "enforcement", "severity", "applicability", "outcome", "basis", "accepted", "assessment", "assessment_hash", "evidence_not_found", "exception", "human_review"],
+      "properties": {
+        "ref": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/RULE-[0-9]{3,}$" },
+        "statement": { "$ref": "#/$defs/text" },
+        "criterion_ref": { "$ref": "#/$defs/qualifiedRef" },
+        "source_refs": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/qualifiedRef" } },
+        "target_hash": { "$ref": "#/$defs/sha256" },
+        "enforcement": { "enum": ["mandatory", "advisory"] },
+        "severity": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/severity" } ] },
+        "applicability": { "enum": ["applicable", "not_applicable", "undetermined"] },
+        "outcome": { "enum": ["pass", "fail", "unknown", "not_applicable"] },
+        "basis": { "enum": ["not_applicable", "applicability_undetermined", "not_assessed", "assessment_outdated", "assessed_unknown", "evidence_not_found", "review_rejected", "assessed"] },
+        "accepted": { "type": "boolean" },
+        "assessment": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["result", "rationale", "evidence", "affected", "recommendation"],
+              "properties": {
+                "result": { "enum": ["pass", "fail", "unknown"] },
+                "rationale": { "$ref": "#/$defs/text" },
+                "evidence": { "$ref": "#/$defs/locators" },
+                "affected": { "$ref": "#/$defs/locators" },
+                "recommendation": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/text" } ] }
+              }
+            }
+          ]
+        },
+        "assessment_hash": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/sha256" } ] },
+        "evidence_not_found": { "$ref": "#/$defs/locators" },
+        "exception": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/openRecord" } ] },
+        "human_review": { "$ref": "#/$defs/humanReview" }
+      }
+    },
+    "areaEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "title", "target_hash", "enforcement", "severity", "expected", "outcome", "basis", "accepted", "assessment", "assessment_hash", "evidence_not_found", "exception", "human_review"],
+      "properties": {
+        "ref": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/AREA-[0-9]{3,}$" },
+        "title": { "$ref": "#/$defs/text" },
+        "target_hash": { "$ref": "#/$defs/sha256" },
+        "enforcement": { "enum": ["mandatory", "advisory"] },
+        "severity": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/severity" } ] },
+        "expected": { "anyOf": [ { "type": "string", "pattern": "^OPT-[0-9]{3,}$" }, { "const": "not_applicable" } ] },
+        "outcome": { "enum": ["pass", "fail", "unknown", "not_applicable"] },
+        "basis": { "enum": ["not_applicable", "not_assessed", "assessment_outdated", "assessed_unknown", "evidence_not_found", "review_rejected", "assessed"] },
+        "accepted": { "type": "boolean" },
+        "assessment": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["observed", "rationale", "evidence", "affected", "recommendation"],
+              "properties": {
+                "observed": { "anyOf": [ { "const": "unknown" }, { "type": "string", "pattern": "^OPT-[0-9]{3,}$" } ] },
+                "rationale": { "$ref": "#/$defs/text" },
+                "evidence": { "$ref": "#/$defs/locators" },
+                "affected": { "$ref": "#/$defs/locators" },
+                "recommendation": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/text" } ] }
+              }
+            }
+          ]
+        },
+        "assessment_hash": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/sha256" } ] },
+        "evidence_not_found": { "$ref": "#/$defs/locators" },
+        "exception": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/openRecord" } ] },
+        "human_review": { "$ref": "#/$defs/humanReview" }
+      }
+    }
+  }
+}

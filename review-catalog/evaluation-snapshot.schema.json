@@ -1,16 +1,17 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:arch-skills:evaluation-snapshot:schema:1.0.0",
-  "title": "Evaluation snapshot, schema 1.0.0 (proposal, not an approved standard)",
+  "$id": "urn:arch-skills:evaluation-snapshot:schema:1.1.0",
+  "title": "Evaluation snapshot, schema 1.1.0 (proposal, not an approved standard)",
   "description": "The frozen result of resolving an organization profile, an optional scoped profile, exceptions and a request. It embeds the text of every selected rule, criterion, decision area and source, so it can be read without the catalog. definition objects are open so that a snapshot keeps verifying after the catalog schema gains fields.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema_version", "snapshot_id", "authority", "as_of", "scope_id", "submission", "inputs",
-    "authorities", "rules", "decision_areas", "criteria", "sources", "overrides", "unselected", "exceptions_not_applied"
+    "authorities", "rules", "decision_areas", "criteria", "sources", "overrides", "unselected", "exceptions_not_applied",
+    "gate"
   ],
   "properties": {
-    "schema_version": { "const": "1.0.0" },
+    "schema_version": { "const": "1.1.0" },
     "snapshot_id": { "$ref": "#/$defs/sha256" },
     "authority": { "enum": ["approved", "unapproved"] },
     "as_of": { "$ref": "#/$defs/timestamp" },
@@ -31,10 +32,11 @@
     "authorities": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["exceptions", "applicability"],
+      "required": ["exceptions", "applicability", "reviews"],
       "properties": {
         "exceptions": { "type": "array", "items": { "$ref": "#/$defs/text" } },
-        "applicability": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+        "applicability": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "reviews": { "type": "array", "items": { "$ref": "#/$defs/text" } }
       }
     },
     "rules": { "type": "array", "items": { "$ref": "#/$defs/ruleEntry" } },
@@ -51,7 +53,8 @@
         "properties": { "ref": { "$ref": "#/$defs/qualifiedRef" } }
       }
     },
-    "exceptions_not_applied": { "type": "array", "items": { "$ref": "#/$defs/notApplied" } }
+    "exceptions_not_applied": { "type": "array", "items": { "$ref": "#/$defs/notApplied" } },
+    "gate": { "$ref": "#/$defs/gate" }
   },
   "$defs": {
     "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
@@ -61,6 +64,25 @@
     "timestamp": {
       "type": "string",
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "severity": { "enum": ["critical", "high", "medium", "low"] },
+    "gate": {
+      "description": "The organization's advisory limits: at most max advisory selections at this severity or worse may fail or stay unknown. Empty when none is set.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["advisory_limits"],
+      "properties": {
+        "advisory_limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "critical": { "type": "integer", "minimum": 0 },
+            "high": { "type": "integer", "minimum": 0 },
+            "medium": { "type": "integer", "minimum": 0 },
+            "low": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
     },
     "qualifiedRef": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/(RULE|AREA|CRIT|REF)-[0-9]{3,}$" },
     "expected": { "anyOf": [ { "type": "string", "pattern": "^OPT-[0-9]{3,}$" }, { "const": "not_applicable" } ] },
@@ -128,12 +150,13 @@
     "ruleEntry": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["ref", "enforcement", "human_review", "waivable", "selected_by", "rationale", "target_hash", "applicability", "conditions", "exception", "definition"],
+      "required": ["ref", "enforcement", "human_review", "waivable", "severity", "selected_by", "rationale", "target_hash", "applicability", "conditions", "exception", "definition"],
       "properties": {
         "ref": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/RULE-[0-9]{3,}$" },
         "enforcement": { "enum": ["mandatory", "advisory"] },
         "human_review": { "type": "boolean" },
         "waivable": { "type": "boolean" },
+        "severity": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/severity" } ] },
         "selected_by": { "description": "Who introduced the selection. organization when the organization selected the ref, including when the scope changed it; scoped only when the organization did not select the ref and the scope added it. Changes made by a scope are listed in overrides.", "enum": ["organization", "scoped"] },
         "rationale": { "description": "The rationale of the entry that introduced the selection: the organization's for an organization selection, the scope's for a scope addition; null when that entry gave none. A scope's rationale for a change is in overrides.", "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/text" } ] },
         "target_hash": { "$ref": "#/$defs/sha256" },
@@ -146,12 +169,13 @@
     "areaEntry": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["ref", "enforcement", "human_review", "waivable", "selected_by", "rationale", "target_hash", "expected", "exception", "definition"],
+      "required": ["ref", "enforcement", "human_review", "waivable", "severity", "selected_by", "rationale", "target_hash", "expected", "exception", "definition"],
       "properties": {
         "ref": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/AREA-[0-9]{3,}$" },
         "enforcement": { "enum": ["mandatory", "advisory"] },
         "human_review": { "type": "boolean" },
         "waivable": { "type": "boolean" },
+        "severity": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/severity" } ] },
         "selected_by": { "description": "Who introduced the selection. organization when the organization selected the ref, including when the scope changed it; scoped only when the organization did not select the ref and the scope added it. Changes made by a scope are listed in overrides.", "enum": ["organization", "scoped"] },
         "rationale": { "description": "The rationale of the entry that introduced the selection: the organization's for an organization selection, the scope's for a scope addition; null when that entry gave none. A scope's rationale for a change is in overrides.", "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/text" } ] },
         "target_hash": { "$ref": "#/$defs/sha256" },
@@ -188,7 +212,7 @@
       "required": ["ref", "field", "organization", "scoped", "rationale"],
       "properties": {
         "ref": { "$ref": "#/$defs/qualifiedRef" },
-        "field": { "enum": ["enforcement", "human_review", "waivable", "additional_conditions", "expected"] },
+        "field": { "enum": ["enforcement", "human_review", "waivable", "additional_conditions", "expected", "severity"] },
         "organization": {},
         "scoped": {},
         "rationale": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/text" } ] }

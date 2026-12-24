@@ -1,6 +1,6 @@
 # Review catalog (proposal)
 
-**Status:** Proposal, not an approved standard. No skill consumes this catalog or the [evaluation profiles](#evaluation-profiles) yet. The example content is illustrative placeholder data with no real legal applicability or approval. The [core catalog](catalogs/core.catalog.json) is a small curated starting set: it is not exhaustive and not normative.
+**Status:** Proposal, not an approved standard. No skill uses this catalog, the [evaluation profiles](#evaluation-profiles) or the [design reviews](#design-reviews) yet. The example content is illustrative placeholder data with no real legal applicability or approval. The [core catalog](catalogs/core.catalog.json) is a small curated starting set: it is not exhaustive and not normative.
 
 ## Purpose
 
@@ -10,7 +10,7 @@ A versioned, reusable JSON Schema for architecture knowledge that creation, chan
 
 - `framework/` holds the Deterministic Architecture Process (DAP) contracts: process-completeness rubric 1.0.0 and project schema 2.0.0. They are unchanged by this folder.
 - This catalog holds organization-neutral knowledge: reference sources, criteria, evidence-testable rules and decision areas with options. It does not score processes.
-- The catalog never says how strictly a rule applies. [Evaluation profiles](#evaluation-profiles) do that in separate documents. Quality gates, rule evaluation, result envelopes and skill wiring do not exist yet.
+- The catalog never says how strictly a rule applies. [Evaluation profiles](#evaluation-profiles) do that in separate documents, and [design reviews](#design-reviews) apply them to one submission. No skill is wired to either yet.
 
 ## The five concepts
 
@@ -34,8 +34,9 @@ Schema 1.1.0 adds optional `relationships` between sources (`remedied_by` from a
 - `taxonomy.md`: definitions of the schema's enumerated values. A test fails when the schema and this page disagree.
 - `examples/illustrative.catalog.json`: a small illustrative catalog. Topology, interaction model and data ownership are separate decision areas, so event-driven communication does not compete with microservices.
 - `catalogs/core.catalog.json`: the curated starting set, status `proposed`.
-- `evaluation-profile.schema.json`, `evaluation-exceptions.schema.json`, `evaluation-request.schema.json`, `evaluation-snapshot.schema.json`: the contracts of the profile resolver, version 1.0.0.
-- `examples/organization.profile.json` and `examples/payments.*.json`: illustrative resolver inputs and the exact snapshot they produce.
+- `evaluation-profile.schema.json`, `evaluation-snapshot.schema.json` (version 1.1.0), `evaluation-exceptions.schema.json`, `evaluation-request.schema.json` (version 1.0.0): the contracts of the profile resolver.
+- `evaluation-assessment.schema.json`, `evaluation-dispositions.schema.json`, `evaluation-report.schema.json`: the contracts of the design-review executor, version 1.0.0.
+- `examples/organization.profile.json`, `examples/payments.*.json` and `examples/payments-submission/`: one illustrative review from the profiles to the report, with the exact snapshot and report it must produce.
 
 ## The core catalog
 
@@ -80,7 +81,7 @@ Tests: `python -m unittest discover -s tests -p "test_review_catalog.py"`. They 
 
 ## Evaluation profiles
 
-`scripts/review_profile.py` answers one question for one review: which rules and expected options are in force, and how strictly. It combines an organization profile, an optional scoped profile, exceptions and facts about the submission into one frozen snapshot. The [design](../docs/evaluation-profile-resolver-design.md) explains every rule. It does not evaluate rules or gates.
+`scripts/review_profile.py` answers one question for one review: which rules and expected options are in force, and how strictly. It combines an organization profile, an optional scoped profile, exceptions and facts about the submission into one frozen snapshot. The [design](../docs/evaluation-profile-resolver-design.md) explains every rule. It does not evaluate rules or gates; the [next step](#design-reviews) does.
 
 ```sh
 python scripts/review_profile.py resolve \
@@ -98,8 +99,47 @@ python scripts/review_profile.py verify payments.snapshot.json
 - `hash FILE` prints the content hash for pinning a catalog. `hash --approval FILE` prints the hash that a profile's `approval` block must carry.
 - `verify` detects a changed snapshot. It is a tamper check, not a signature: someone who edits a snapshot can also recompute its id. Keep the `snapshot_id` somewhere they cannot change.
 - Real profiles, exceptions and requests belong in the consuming application. This folder holds only illustrative ones, and a test refuses the status `approved` here.
+- Profile schema 1.1.0 adds `severity`, limits on advisory failures and the people who may confirm results. The [executor design](../docs/design-review-executor-design.md#profile-additions) explains them.
 
 Tests: `python -m unittest discover -s tests -p "test_review_profile.py"`.
+
+## Design reviews
+
+`scripts/review_design.py` answers the next question: does this submission meet the rules in the snapshot, and can it be accepted? The rules are sentences, so the script does not judge them. An assessor (a person, or an agent using `arch-review`) records a result with evidence for each rule. The script checks that the evidence exists in the submitted files and computes the outcome of each rule and the gate. The [design](../docs/design-review-executor-design.md) is a proposal that the repository owner has not approved yet.
+
+1. Get the hash of the submission folder and put it in the request as `baseline_hash`. The folder should hold only the submission, because every file counts. Then resolve the snapshot as shown above.
+
+   ```sh
+   python scripts/review_design.py baseline review-catalog/examples/payments-submission
+   ```
+
+2. Create an assessment to fill in. It has one entry for each rule and decision area that needs a result. The executor refuses it while its empty fields are not filled in.
+
+   ```sh
+   python scripts/review_design.py worksheet --snapshot payments.snapshot.json --output payments.assessment.json
+   ```
+
+3. Evaluate it. This example uses the filled-in documents of this folder.
+
+   ```sh
+   python scripts/review_design.py evaluate \
+     --snapshot review-catalog/examples/payments.snapshot.json \
+     --submission review-catalog/examples/payments-submission \
+     --assessment review-catalog/examples/payments.assessment.json \
+     --dispositions review-catalog/examples/payments.dispositions.json \
+     --output payments.report.json
+   ```
+
+4. Where a rule needs human review, a person listed in the profile's `authorities.reviews` confirms or rejects the result, quoting its `assessment_hash` from the report. Evaluate again with these dispositions. The same assessment stays valid.
+
+- The exit code follows the gate: 0 `pass`, 3 `fail`, 4 `needs_review`. A refusal is 1 and a usage error is 2. A refusal writes no file.
+- `--dispositions` is optional. Take them from the application's own records, not from the assessor: the script cannot check who wrote them.
+- Evidence locators have the [DAP format](../framework/records.md#artifact-layout): `file.md#Heading`, `file.json#/pointer`, a quote of at least 12 characters, or a whole file.
+- `verify REPORT` detects a changed report. Like `verify` for snapshots, it is a tamper check and not a signature.
+
+The example ends in `needs_review`. One rule is confirmed by a person, one fails under an accepted exception, and one stays `unknown` because nobody answered whether it applies.
+
+Tests: `python -m unittest discover -s tests -p "test_review_design.py"`.
 
 ### Refreshing the example
 
@@ -109,6 +149,10 @@ After a change to the core catalog:
 2. If `RULE-022` changed, resolve once without `--exceptions`, copy that rule's `target_hash` from the result into `examples/payments.exceptions.json`, and reread the exception. In real use, a changed rule means the exception needs a new approval.
    If a condition of `RULE-012` or `RULE-022` changed, copy its new text into `examples/payments.request.json`.
 3. Delete `examples/payments.snapshot.json` and run the `resolve` command above with that file as `--output`.
+4. If one of the example's rules or areas changed, copy its `target_hash` from the new snapshot into `examples/payments.assessment.json` and reread that result.
+5. Delete `examples/payments.report.json` and run the `evaluate` command above with that file as `--output`. If step 4 changed the entry of a rule that has a disposition, copy its new `assessment_hash` from the report into `examples/payments.dispositions.json`, delete the report and run the command again.
+
+After a change to a file in `examples/payments-submission/`, start by putting the output of `baseline` in `examples/payments.request.json` and `examples/payments.assessment.json`, then continue with step 3. Every `assessment_hash` changes too, so update all dispositions as in step 5.
 
 ## Why it lives outside `framework/`
 

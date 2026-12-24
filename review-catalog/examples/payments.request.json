@@ -6,7 +6,7 @@
   "submission": {
     "submission_id": "example-payments-submission-001",
     "baseline_revision": "example-baseline-r12",
-    "baseline_hash": "3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f"
+    "baseline_hash": "26eafff9bc60cea0e35dc55019bc832c9091b8b18cb13e452e4ef341db113dd0"
   },
   "as_of": "2026-06-01T12:00:00Z",
   "determinations": [

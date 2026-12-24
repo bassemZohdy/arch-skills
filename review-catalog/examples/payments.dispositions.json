@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0.0",
+  "dispositions_id": "example-payments-dispositions",
+  "status": "illustrative",
+  "dispositions": [
+    {
+      "id": "DSP-001",
+      "target": "core-architecture-knowledge/RULE-012",
+      "decision": "confirmed",
+      "assessment_hash": "59aea4f12514d583f437307e82fb073bd6e40ffe531e991abb7bc26f5d578743",
+      "reviewed_by": "example-lead-architect",
+      "reviewed_at": "2026-06-03T10:00:00Z",
+      "rationale": "The gateway contract change is recorded with its alternatives, as the rule requires."
+    },
+    {
+      "id": "DSP-002",
+      "target": "core-architecture-knowledge/RULE-024",
+      "decision": "confirmed",
+      "assessment_hash": "f99159d6a83f1889fec406085efc3270ff390cd9201d74ed7f6c62db6274e8c7",
+      "reviewed_by": "example-payments-lead",
+      "reviewed_at": "2026-06-03T11:00:00Z",
+      "rationale": "Agreed. No restore or failover exercise has been run yet."
+    }
+  ]
+}

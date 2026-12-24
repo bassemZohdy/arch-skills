@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:arch-skills:evaluation-profile:schema:1.0.0",
-  "title": "Evaluation profile, schema 1.0.0 (proposal, not an approved standard)",
+  "$id": "urn:arch-skills:evaluation-profile:schema:1.1.0",
+  "title": "Evaluation profile, schema 1.1.0 (proposal, not an approved standard)",
   "description": "An organization profile or a scoped profile. It selects catalog rules and decision areas and states how they are enforced. Cross-document rules (catalog pins, weakening checks, approval hashes) are enforced by scripts/review_profile.py, not by this schema.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "profile_id", "profile_version", "level", "status", "title", "owner", "rules", "decision_areas"],
   "properties": {
-    "schema_version": { "const": "1.0.0" },
+    "schema_version": { "enum": ["1.0.0", "1.1.0"] },
     "profile_id": { "$ref": "#/$defs/kebabId" },
     "profile_version": { "$ref": "#/$defs/semver" },
     "level": { "enum": ["organization", "scoped"] },
@@ -15,6 +15,7 @@
     "title": { "$ref": "#/$defs/text" },
     "owner": { "$ref": "#/$defs/text" },
     "authorities": { "$ref": "#/$defs/authorities" },
+    "gate": { "$ref": "#/$defs/gate" },
     "catalogs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/pin" } },
     "extends": { "$ref": "#/$defs/kebabId" },
     "scope_id": { "$ref": "#/$defs/kebabId" },
@@ -40,7 +41,19 @@
       "if": { "properties": { "level": { "const": "scoped" } }, "required": ["level"] },
       "then": {
         "required": ["extends", "scope_id"],
-        "not": { "anyOf": [ { "required": ["authorities"] }, { "required": ["catalogs"] } ] }
+        "not": { "anyOf": [ { "required": ["authorities"] }, { "required": ["catalogs"] }, { "required": ["gate"] } ] }
+      }
+    },
+    {
+      "description": "Version 1.0.0 cannot carry the 1.1.0 settings: severity, gate and authorities.reviews.",
+      "if": { "properties": { "schema_version": { "const": "1.0.0" } }, "required": ["schema_version"] },
+      "then": {
+        "not": { "required": ["gate"] },
+        "properties": {
+          "authorities": { "not": { "required": ["reviews"] } },
+          "rules": { "items": { "not": { "required": ["severity"] } } },
+          "decision_areas": { "items": { "not": { "required": ["severity"] } } }
+        }
       }
     },
     {
@@ -53,6 +66,25 @@
   "$defs": {
     "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
     "kebabId": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "gate": {
+      "description": "Organization-level gate settings: limits on advisory selections that fail or stay unknown, by severity. Empty when the organization sets none.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["advisory_limits"],
+      "properties": {
+        "advisory_limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "critical": { "type": "integer", "minimum": 0 },
+            "high": { "type": "integer", "minimum": 0 },
+            "medium": { "type": "integer", "minimum": 0 },
+            "low": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "severity": { "enum": ["critical", "high", "medium", "low"] },
     "semver": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "timestamp": {
@@ -80,7 +112,8 @@
       "required": ["exceptions", "applicability"],
       "properties": {
         "exceptions": { "type": "array", "items": { "$ref": "#/$defs/text" } },
-        "applicability": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+        "applicability": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "reviews": { "type": "array", "items": { "$ref": "#/$defs/text" } }
       }
     },
     "approval": {
@@ -103,6 +136,7 @@
         "enforcement": { "enum": ["mandatory", "advisory"] },
         "human_review": { "type": "boolean" },
         "waivable": { "type": "boolean" },
+        "severity": { "$ref": "#/$defs/severity" },
         "additional_conditions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
         "rationale": { "$ref": "#/$defs/text" }
       }
@@ -117,6 +151,7 @@
         "enforcement": { "enum": ["mandatory", "advisory"] },
         "human_review": { "type": "boolean" },
         "waivable": { "type": "boolean" },
+        "severity": { "$ref": "#/$defs/severity" },
         "rationale": { "$ref": "#/$defs/text" }
       },
       "if": { "properties": { "expected": { "const": "not_applicable" } }, "required": ["expected"] },
@@ -132,6 +167,7 @@
         "enforcement": { "enum": ["mandatory", "advisory", "excluded"] },
         "human_review": { "type": "boolean" },
         "waivable": { "type": "boolean" },
+        "severity": { "$ref": "#/$defs/severity" },
         "additional_conditions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
         "rationale": { "$ref": "#/$defs/text" }
       },
@@ -149,6 +185,7 @@
         "enforcement": { "enum": ["mandatory", "advisory", "excluded"] },
         "human_review": { "type": "boolean" },
         "waivable": { "type": "boolean" },
+        "severity": { "$ref": "#/$defs/severity" },
         "rationale": { "$ref": "#/$defs/text" }
       },
       "allOf": [

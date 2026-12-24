@@ -17,84 +17,38 @@ from __future__ import annotations
 import argparse
 import copy
 import json
-import re
 import sys
 from collections import Counter
-from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 
-from jsonschema import Draft202012Validator
-
 from dap.persistence import canonical_json, content_hash
-from review_catalog import CatalogError, integrity_problems, load_json, schema_problems, validation_lines
+from review_catalog import CatalogError, integrity_problems, load_json, schema_problems
+from review_documents import (
+    RefusalError, content_id, document_problems, emit, id_problems, output_is_free, parse_timestamp,
+    render, report_refusal, write_new_file,
+)
 
-ROOT = Path(__file__).resolve().parents[1]
-SCHEMA_DIR = ROOT / "review-catalog"
-SCHEMA_FILES = {
-    "profile": "evaluation-profile.schema.json",
-    "exceptions": "evaluation-exceptions.schema.json",
-    "request": "evaluation-request.schema.json",
-    "snapshot": "evaluation-snapshot.schema.json",
-}
-SNAPSHOT_VERSION = "1.0.0"
+SNAPSHOT_VERSION = "1.1.0"
+SEVERITIES = ("critical", "high", "medium", "low")
 NOT_APPLICABLE = "not_applicable"
 MANDATORY = "mandatory"
 EXCLUDED = "excluded"
 APPROVAL_EXCLUDED_KEYS = ("status", "approval")
-TIMESTAMP = re.compile(
-    r"([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,6}))?(Z|[+-][0-9]{2}:[0-9]{2})"
-)
 
 
-class ResolutionError(ValueError):
+class ResolutionError(RefusalError):
     """Raised when inputs are refused or a snapshot does not verify.
 
     Attributes:
         problems: Every problem found, in a deterministic order, as readable sentences.
     """
 
-    def __init__(self, problems):
-        self.problems = list(problems)
-        super().__init__("\n".join(self.problems))
-
 
 def _refuse(problems):
     """Raise ResolutionError when any problem has been found."""
     if problems:
         raise ResolutionError(problems)
-
-
-def parse_timestamp(value):
-    """Return the instant a timestamp names, or None when it is not a real date-time with a timezone.
-
-    Args:
-        value: A string such as "2026-06-01T12:00:00Z" or "2026-06-01T14:00:00+02:00".
-
-    Returns:
-        A timezone-aware datetime, or None for any other value.
-    """
-    match = TIMESTAMP.fullmatch(value) if isinstance(value, str) else None
-    if match is None:
-        return None
-    year, month, day, hour, minute, second, fraction, offset = match.groups()
-    zone = timezone.utc if offset == "Z" else _offset(offset)
-    if zone is None:
-        return None
-    try:
-        return datetime(int(year), int(month), int(day), int(hour), int(minute), int(second),
-                        int((fraction or "").ljust(6, "0")), tzinfo=zone)
-    except ValueError:
-        return None
-
-
-def _offset(text):
-    """Return the timezone for an offset such as +02:00, or None when its hours or minutes are out of range."""
-    hours, minutes = int(text[1:3]), int(text[4:6])
-    if hours > 23 or minutes > 59:
-        return None
-    sign = -1 if text[0] == "-" else 1
-    return timezone(sign * timedelta(hours=hours, minutes=minutes))
 
 
 def approval_hash(profile):
@@ -109,24 +63,9 @@ def approval_hash(profile):
     return content_hash({key: value for key, value in profile.items() if key not in APPROVAL_EXCLUDED_KEYS})
 
 
-@lru_cache(maxsize=None)
-def _validator(kind):
-    """Return the cached JSON Schema validator for one contract."""
-    return Draft202012Validator(load_json(SCHEMA_DIR / SCHEMA_FILES[kind]))
-
-
-def _document_problems(kind, document, label):
-    """Return encoding and schema problems for one document, ordered by location."""
-    try:
-        canonical_json(document)
-    except (TypeError, ValueError, RecursionError) as exc:
-        return [f"{label}: is not valid UTF-8 JSON text ({exc})"]
-    return [f"{label}: {line}" for line in validation_lines(_validator(kind), document)]
-
-
 def _profile_problems(document, label, level):
     """Return schema, level, retirement and approval problems for one profile."""
-    problems = _document_problems("profile", document, label)
+    problems = document_problems("profile", document, label)
     if problems:
         return problems
     if document["level"] != level:
@@ -145,7 +84,7 @@ def _profile_problems(document, label, level):
 
 def _exceptions_problems(document):
     """Return schema and timestamp problems for an exceptions document, including entries that would not apply."""
-    problems = _document_problems("exceptions", document, "exceptions")
+    problems = document_problems("exceptions", document, "exceptions")
     if problems:
         return problems
     for entry in document["exceptions"]:
@@ -157,7 +96,7 @@ def _exceptions_problems(document):
 
 def _request_problems(document):
     """Return schema and timestamp problems for a request."""
-    problems = _document_problems("request", document, "request")
+    problems = document_problems("request", document, "request")
     if problems or parse_timestamp(document["as_of"]) is not None:
         return problems
     return ["request: as_of is not a real date-time with a timezone"]
@@ -308,10 +247,10 @@ def _override(ref, field, organization_value, scoped_value, rationale):
             "rationale": rationale}
 
 
-def _effective(ref, kind, enforcement, human_review, waivable, expected, selected_by, rationale):
+def _effective(ref, kind, enforcement, human_review, waivable, expected, selected_by, rationale, severity=None):
     """Return the effective setting of one selected rule or decision area."""
     entry = {"ref": ref, "kind": kind, "enforcement": enforcement, "human_review": human_review,
-             "waivable": waivable, "selected_by": selected_by, "rationale": rationale}
+             "waivable": waivable, "selected_by": selected_by, "rationale": rationale, "severity": severity}
     if kind == "area":
         entry["expected"] = expected
     return entry
@@ -339,7 +278,7 @@ def _addition(ref, kind, sc, problems):
         problems.append(f"scoped: adding {ref} needs {', '.join(missing)}")
         return None
     entry = _effective(ref, kind, sc["enforcement"], sc["human_review"], sc.get("waivable", False),
-                       sc.get("expected"), "scoped", sc.get("rationale"))
+                       sc.get("expected"), "scoped", sc.get("rationale"), sc.get("severity"))
     entry["extra_conditions"] = [(text, "scoped") for text in sc.get("additional_conditions", [])]
     return entry
 
@@ -347,7 +286,7 @@ def _addition(ref, kind, sc, problems):
 def _inherit(ref, kind, org):
     """Return the effective setting for an organization selection that the scope leaves alone."""
     entry = _effective(ref, kind, org["enforcement"], org["human_review"], org.get("waivable", False),
-                       org.get("expected"), "organization", org.get("rationale"))
+                       org.get("expected"), "organization", org.get("rationale"), org.get("severity"))
     entry["extra_conditions"] = [(text, "organization") for text in org.get("additional_conditions", [])]
     return entry
 
@@ -369,6 +308,7 @@ def _organization_values(org, kind):
               "waivable": bool(org.get("waivable", False))}
     if kind == "area":
         values["expected"] = org["expected"]
+    values["severity"] = org.get("severity")
     return values
 
 
@@ -389,7 +329,7 @@ def _tighten(ref, kind, org, sc, problems):
                  for field in changed]
     # The selection belongs to the organization; a scoped change is recorded in overrides, not here.
     entry = _effective(ref, kind, new["enforcement"], new["human_review"], new["waivable"], new.get("expected"),
-                       "organization", org.get("rationale"))
+                       "organization", org.get("rationale"), new["severity"])
     entry["extra_conditions"] = ([(text, "organization") for text in old_conditions]
                                  + [(text, "scoped") for text in scoped_conditions])
     return entry, overrides
@@ -413,6 +353,9 @@ def _mandatory_violations(ref, old, new, scoped_conditions):
         problems.append(f"scoped: {ref} cannot become waivable: the organization makes it non-waivable")
     if "expected" in old and new["expected"] != old["expected"]:
         problems.append(f"scoped: {ref} cannot change the option the organization makes mandatory")
+    if old["severity"] is not None and SEVERITIES.index(new["severity"]) > SEVERITIES.index(old["severity"]):
+        problems.append(f"scoped: {ref} cannot lower the severity the organization makes mandatory "
+                        f"({old['severity']} to {new['severity']})")
     if scoped_conditions:
         problems.append(f"scoped: {ref} cannot add conditions to a mandatory selection")
     return problems
@@ -477,8 +420,18 @@ def combine(organization, scoped, objects):
             entry = _finish(ref, kind, entry, obj, problems)
             if entry is not None:
                 effective[group][ref] = entry
+    problems += _limit_problems(organization, effective)
     selected = set(org_sel["rules"]) | set(org_sel["areas"]) | set(sc_sel["rules"]) | set(sc_sel["areas"])
     return effective, overrides, excluded, selected, problems
+
+
+def _limit_problems(organization, effective):
+    """Return one problem per advisory selection without a severity, when the organization sets a limit."""
+    if not organization.get("gate", {}).get("advisory_limits"):
+        return []
+    return [f"{entry['ref']}: an advisory selection needs a severity because the organization sets advisory limits"
+            for group in ("rules", "areas") for entry in effective[group].values()
+            if entry["enforcement"] == "advisory" and entry["severity"] is None]
 
 
 def apply_determinations(request, rules, authorities, objects):
@@ -629,7 +582,8 @@ def _rule_record(entry, obj, exception):
     """Return one in-force rule as stored in the snapshot."""
     return {
         "ref": entry["ref"], "enforcement": entry["enforcement"], "human_review": entry["human_review"],
-        "waivable": entry["waivable"], "selected_by": entry["selected_by"], "rationale": entry["rationale"],
+        "waivable": entry["waivable"], "severity": entry["severity"], "selected_by": entry["selected_by"],
+        "rationale": entry["rationale"],
         "target_hash": content_hash(obj), "applicability": entry["applicability"],
         "conditions": copy.deepcopy(entry["conditions"]), "exception": copy.deepcopy(exception),
         "definition": copy.deepcopy(obj),
@@ -640,7 +594,8 @@ def _area_record(entry, obj, exception):
     """Return one in-force decision area as stored in the snapshot."""
     return {
         "ref": entry["ref"], "enforcement": entry["enforcement"], "human_review": entry["human_review"],
-        "waivable": entry["waivable"], "selected_by": entry["selected_by"], "rationale": entry["rationale"],
+        "waivable": entry["waivable"], "severity": entry["severity"], "selected_by": entry["selected_by"],
+        "rationale": entry["rationale"],
         "target_hash": content_hash(obj), "expected": entry["expected"],
         "exception": copy.deepcopy(exception), "definition": copy.deepcopy(obj),
     }
@@ -723,7 +678,8 @@ def _snapshot(organization, scoped, exceptions, request, pinned, objects, effect
             "request": _input_record(request, "request_id"),
             "catalogs": [_input_record(pinned[cid], "catalog_id", "catalog_version") for cid in sorted(pinned)],
         },
-        "authorities": copy.deepcopy(organization["authorities"]),
+        "authorities": _snapshot_authorities(organization),
+        "gate": {"advisory_limits": copy.deepcopy(organization.get("gate", {}).get("advisory_limits", {}))},
         "rules": [_rule_record(effective["rules"][ref], objects[ref], _exception_for(ref, in_effect))
                   for ref in rule_refs],
         "decision_areas": [_area_record(effective["areas"][ref], objects[ref], _exception_for(ref, in_effect))
@@ -734,8 +690,15 @@ def _snapshot(organization, scoped, exceptions, request, pinned, objects, effect
         "unselected": [{"ref": ref} for ref in unselected],
         "exceptions_not_applied": not_applied,
     }
-    snapshot["snapshot_id"] = content_hash({k: v for k, v in snapshot.items() if k != "snapshot_id"})
+    snapshot["snapshot_id"] = content_id(snapshot, "snapshot_id")
     return snapshot
+
+
+def _snapshot_authorities(organization):
+    """Return the organization's authorities with reviews, an empty list when the profile names nobody."""
+    authorities = copy.deepcopy(organization["authorities"])
+    authorities.setdefault("reviews", [])
+    return authorities
 
 
 def _exception_for(ref, in_effect):
@@ -755,102 +718,29 @@ def verify(snapshot):
     Raises:
         ResolutionError: When the snapshot breaks its schema or its snapshot_id does not match.
     """
-    problems = _document_problems("snapshot", snapshot, "snapshot")
-    _refuse(problems)
-    body = {key: value for key, value in snapshot.items() if key != "snapshot_id"}
-    _refuse([] if content_hash(body) == snapshot["snapshot_id"]
-            else ["snapshot_id does not match the snapshot content"])
+    _refuse(document_problems("snapshot", snapshot, "snapshot"))
+    _refuse(id_problems(snapshot, "snapshot_id", "snapshot"))
     return snapshot["snapshot_id"]
-
-
-def _printable(text):
-    """Return text with every non-printable character (newlines, control codes, lone surrogates) escaped.
-
-    Ordinary text, including non-ASCII letters and punctuation, is kept. Text from input files is shown
-    this way so that it cannot start a fake output line or send terminal escape sequences.
-    """
-    return "".join(char if char.isprintable() else char.encode("unicode_escape").decode("ascii")
-                   for char in text)
-
-
-def _emit(stream, text):
-    """Write one line to a stream: escape non-printable text, and replace what the console cannot encode."""
-    encoding = getattr(stream, "encoding", None) or "utf-8"
-    line = _printable(text).encode(encoding, "backslashreplace").decode(encoding)
-    stream.write(line + "\n")
-
-
-def _render(snapshot):
-    """Return the snapshot as indented, sorted, LF-terminated UTF-8 JSON bytes."""
-    text = json.dumps(snapshot, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
-    return text.encode("utf-8")
-
-
-def _write_new_file(path, data):
-    """Create a file that must not exist, and remove it again if writing fails.
-
-    Every failure to create or write the file (OSError, or ValueError for a name with a NUL byte) is
-    reported as a CatalogError, so the command line exits cleanly.
-    """
-    try:
-        handle = open(path, "xb")
-    except FileExistsError as exc:
-        raise CatalogError(f"refusing to overwrite existing file: {path}") from exc
-    except (OSError, ValueError) as exc:
-        raise CatalogError(f"cannot create {path}: {_reason(exc)}") from exc
-    try:
-        with handle:
-            handle.write(data)
-    except (OSError, ValueError) as exc:
-        _remove_quietly(path)
-        raise CatalogError(f"cannot write {path}: {_reason(exc)}") from exc
-
-
-def _reason(exc):
-    """Return the short operating-system reason of an error, or its text."""
-    return getattr(exc, "strerror", None) or str(exc)
-
-
-def _remove_quietly(path):
-    """Remove a partly written file; a failure to remove it must not hide the original error."""
-    try:
-        path.unlink(missing_ok=True)
-    except (OSError, ValueError):
-        pass
-
-
-def _output_is_free(output):
-    """Refuse an output whose folder is missing or whose name already exists; return the Path."""
-    try:
-        folder_exists = output.parent.is_dir()
-        name_taken = folder_exists and output.exists()
-    except (OSError, ValueError) as exc:
-        raise CatalogError(f"cannot use output {output}: {_reason(exc)}") from exc
-    if not folder_exists:
-        raise CatalogError(f"output folder does not exist: {output.parent}")
-    if name_taken:
-        raise CatalogError(f"refusing to overwrite existing file: {output}")
-    return output
 
 
 def _command_resolve(args):
     """Resolve the given documents and write the snapshot to a new file."""
-    output = _output_is_free(Path(args.output))
+    output = output_is_free(Path(args.output))
     snapshot = resolve(
         load_json(args.organization), load_json(args.request),
         [load_json(path) for path in args.catalog],
         scoped=load_json(args.scoped) if args.scoped else None,
         exceptions=load_json(args.exceptions) if args.exceptions else None,
     )
-    _write_new_file(output, _render(snapshot))
-    _emit(sys.stdout, f"WROTE {output} snapshot_id {snapshot['snapshot_id']}")
+    write_new_file(output, render(snapshot))
+    emit(sys.stdout, f"WROTE {output} snapshot_id {snapshot['snapshot_id']}")
     return 0
 
 
 def _command_verify(args):
     """Verify a snapshot file."""
     snapshot_id = verify(load_json(args.snapshot))
-    _emit(sys.stdout, f"VERIFIED {args.snapshot} snapshot_id {snapshot_id}")
+    emit(sys.stdout, f"VERIFIED {args.snapshot} snapshot_id {snapshot_id}")
     return 0
 
 
@@ -866,7 +756,7 @@ def _command_hash(args):
             value = content_hash(document)
     except (TypeError, ValueError, RecursionError) as exc:
         raise CatalogError(f"cannot hash {args.file}: {exc}") from exc
-    _emit(sys.stdout, value)
+    emit(sys.stdout, value)
     return 0
 
 
@@ -898,12 +788,10 @@ def main(argv=None):
     try:
         return args.handler(args)
     except ResolutionError as exc:
-        _emit(sys.stderr, "REFUSED: no snapshot written")
-        for problem in exc.problems:
-            _emit(sys.stderr, f"- {problem}")
+        report_refusal(exc, "REFUSED: no snapshot written")
         return 1
     except CatalogError as exc:
-        _emit(sys.stderr, f"ERROR: {exc}")
+        emit(sys.stderr, f"ERROR: {exc}")
         return 1
 
 

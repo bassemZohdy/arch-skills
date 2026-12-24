@@ -16,11 +16,12 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import review_catalog  # noqa: E402
+import review_documents  # noqa: E402
 import review_profile  # noqa: E402
 from dap import contracts  # noqa: E402
 from dap.persistence import content_hash  # noqa: E402
 from review_catalog import CatalogError, load_json  # noqa: E402
-from review_profile import ResolutionError, parse_timestamp, resolve, verify  # noqa: E402
+from review_profile import ResolutionError, check_documents, parse_timestamp, resolve, verify  # noqa: E402
 
 CATALOG_DIR = ROOT / "review-catalog"
 EXAMPLES = CATALOG_DIR / "examples"
@@ -1258,9 +1259,9 @@ class WriteAndConsoleTests(unittest.TestCase):
     def test_os_error_while_creating_the_output_is_a_clean_error(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "snapshot.json"
-            with mock.patch.object(review_profile, "open", create=True, side_effect=PermissionError(13, "Denied")):
+            with mock.patch.object(review_documents, "open", create=True, side_effect=PermissionError(13, "Denied")):
                 with self.assertRaises(CatalogError):
-                    review_profile._write_new_file(output, b"x")
+                    review_documents.write_new_file(output, b"x")
             self.assertFalse(output.exists())
 
     def test_os_error_from_the_command_line_exits_one_without_a_traceback(self):
@@ -1268,7 +1269,7 @@ class WriteAndConsoleTests(unittest.TestCase):
             args = cli_inputs(tmp, payments_docs())
             output = Path(tmp) / "snapshot.json"
             stderr = io.StringIO()
-            with mock.patch.object(review_profile, "open", create=True, side_effect=OSError(22, "Invalid argument")):
+            with mock.patch.object(review_documents, "open", create=True, side_effect=OSError(22, "Invalid argument")):
                 with contextlib.redirect_stderr(stderr):
                     code = review_profile.main(["resolve", *args, "--output", str(output)])
             self.assertEqual(code, 1)
@@ -1289,7 +1290,7 @@ class WriteAndConsoleTests(unittest.TestCase):
             path = Path(tmp) / "snapshot.json"
             path.write_bytes(b"keep me")
             with self.assertRaises(CatalogError):
-                review_profile._write_new_file(path, b"replacement")
+                review_documents.write_new_file(path, b"replacement")
             self.assertEqual(path.read_bytes(), b"keep me")
 
     def test_control_characters_in_problem_text_are_escaped_one_problem_per_line(self):
@@ -1316,9 +1317,9 @@ class WriteAndConsoleTests(unittest.TestCase):
         self.assertIn("\\x1b", lines[1])
 
     def test_printable_text_is_kept_and_other_characters_are_escaped(self):
-        self.assertEqual(review_profile._printable("Caf\u00e9 \u2014 ok"), "Caf\u00e9 \u2014 ok")
-        self.assertEqual(review_profile._printable("a\nb\tc\x07"), "a\\nb\\tc\\x07")
-        self.assertEqual(review_profile._printable("bad \ud800"), "bad \\ud800")
+        self.assertEqual(review_documents.printable("Caf\u00e9 \u2014 ok"), "Caf\u00e9 \u2014 ok")
+        self.assertEqual(review_documents.printable("a\nb\tc\x07"), "a\\nb\\tc\\x07")
+        self.assertEqual(review_documents.printable("bad \ud800"), "bad \\ud800")
 
 
 class SnapshotFormatTests(unittest.TestCase):
@@ -1345,6 +1346,159 @@ class SchemaFileTests(unittest.TestCase):
         for name in ("evaluation-profile", "evaluation-exceptions", "evaluation-request", "evaluation-snapshot"):
             with self.subTest(schema=name):
                 Draft202012Validator.check_schema(load_json(CATALOG_DIR / f"{name}.schema.json"))
+
+
+def v11(document):
+    """Return the document marked as schema 1.1.0 (the version that carries severity, gate and reviewers)."""
+    document["schema_version"] = "1.1.0"
+    return document
+
+
+def advisory(ref, **fields):
+    """Return an advisory organization or scoped entry for RULE-001 (or the given ref) with the given fields."""
+    entry = {"ref": ref, "enforcement": "advisory", "human_review": False}
+    entry.update(fields)
+    return entry
+
+
+MINI_RULE = "mini-catalog/RULE-001"
+MINI_RULE_TWO = "mini-catalog/RULE-002"
+
+
+class SeverityAndGateTests(unittest.TestCase):
+    """Profile schema 1.1.0: severity, the organization's advisory limits and the reviewers (design section B)."""
+
+    def test_schema_1_0_0_cannot_carry_severity(self):
+        org = mini_org([advisory(MINI_RULE, severity="high")])
+        self.assertTrue(check_documents(org, mini_request(), [MINI]))
+
+    def test_schema_1_0_0_cannot_carry_gate_or_reviewers(self):
+        org = mini_org()
+        org["gate"] = {"advisory_limits": {}}
+        self.assertTrue(check_documents(org, mini_request(), [MINI]))
+        org = mini_org()
+        org["authorities"]["reviews"] = ["example-lead"]
+        self.assertTrue(check_documents(org, mini_request(), [MINI]))
+
+    def test_schema_1_1_0_accepts_all_three_settings(self):
+        org = v11(mini_org([advisory(MINI_RULE, severity="high")]))
+        org["authorities"]["reviews"] = ["example-lead"]
+        org["gate"] = {"advisory_limits": {"high": 0, "low": 3}}
+        self.assertEqual(check_documents(org, mini_request(), [MINI]), [])
+
+    def test_gate_accepts_only_known_severities_and_non_negative_integers(self):
+        bad_gates = [
+            {}, {"advisory_limits": {}, "extra": 1}, {"advisory_limits": {"urgent": 1}},
+            {"advisory_limits": {"high": -1}}, {"advisory_limits": {"high": "2"}}, {"advisory_limits": {"high": 1.5}},
+        ]
+        for gate in bad_gates:
+            org = v11(mini_org())
+            org["gate"] = gate
+            with self.subTest(gate=gate):
+                self.assertTrue(check_documents(org, mini_request(), [MINI]))
+
+    def test_severity_accepts_only_the_four_levels(self):
+        org = v11(mini_org([advisory(MINI_RULE, severity="blocker")]))
+        self.assertTrue(check_documents(org, mini_request(), [MINI]))
+
+    def test_gate_belongs_to_the_organization_only(self):
+        scoped = v11(mini_scoped())
+        scoped["gate"] = {"advisory_limits": {}}
+        self.assertTrue(check_documents(v11(mini_org()), mini_request(), [MINI], scoped=scoped))
+
+    def test_excluded_selection_cannot_carry_severity(self):
+        scoped = v11(mini_scoped([{"ref": MINI_RULE, "enforcement": "excluded", "rationale": "Not here",
+                                   "severity": "low"}]))
+        org = v11(mini_org([advisory(MINI_RULE, severity="high")]))
+        self.assertTrue(check_documents(org, mini_request(), [MINI], scoped=scoped))
+
+    def test_advisory_limits_need_a_severity_on_every_advisory_selection(self):
+        org = v11(mini_org([advisory(MINI_RULE), advisory(MINI_RULE_TWO, severity="low")]))
+        org["gate"] = {"advisory_limits": {"high": 0}}
+        with self.assertRaises(ResolutionError) as context:
+            resolve(org, mini_request(), [MINI])
+        problems = "\n".join(context.exception.problems)
+        self.assertIn(MINI_RULE + ": an advisory selection needs a severity", problems)
+        self.assertNotIn(MINI_RULE_TWO, problems)
+
+    def test_scoped_advisory_addition_needs_a_severity_when_limits_are_set(self):
+        org = v11(mini_org())
+        org["gate"] = {"advisory_limits": {"medium": 1}}
+        scoped = v11(mini_scoped([{"ref": MINI_RULE_TWO, "enforcement": "advisory", "human_review": False,
+                                   "rationale": "Added for this scope"}]))
+        with self.assertRaises(ResolutionError) as context:
+            resolve(org, mini_request(), [MINI], scoped=scoped)
+        self.assertIn(MINI_RULE_TWO, "\n".join(context.exception.problems))
+
+    def test_mandatory_addition_needs_no_severity_when_limits_are_set(self):
+        org = v11(mini_org())
+        org["gate"] = {"advisory_limits": {"medium": 1}}
+        scoped = v11(mini_scoped([{"ref": MINI_RULE_TWO, "enforcement": "mandatory", "human_review": False}]))
+        resolve(org, mini_request(), [MINI], scoped=scoped)
+
+    def test_no_limits_means_no_severity_is_needed(self):
+        org = v11(mini_org([advisory(MINI_RULE)]))
+        org["gate"] = {"advisory_limits": {}}
+        resolve(org, mini_request(), [MINI])
+
+    def test_mandatory_severity_may_be_set_or_raised_but_not_lowered(self):
+        def scoped_with(severity):
+            return v11(mini_scoped([{"ref": MINI_RULE, "severity": severity}]))
+
+        org = v11(mini_org([{"ref": MINI_RULE, "enforcement": "mandatory", "human_review": False,
+                             "severity": "high"}]))
+        resolve(org, mini_request(), [MINI], scoped=scoped_with("critical"))
+        resolve(org, mini_request(), [MINI], scoped=scoped_with("high"))
+        with self.assertRaises(ResolutionError) as context:
+            resolve(org, mini_request(), [MINI], scoped=scoped_with("medium"))
+        self.assertIn("cannot lower the severity", "\n".join(context.exception.problems))
+
+    def test_mandatory_selection_without_severity_accepts_any_scoped_severity(self):
+        org = v11(mini_org([{"ref": MINI_RULE, "enforcement": "mandatory", "human_review": False}]))
+        scoped = v11(mini_scoped([{"ref": MINI_RULE, "severity": "low"}]))
+        snapshot = resolve(org, mini_request(), [MINI], scoped=scoped)
+        self.assertEqual(snapshot["rules"][0]["severity"], "low")
+        self.assertIn("severity", [o["field"] for o in snapshot["overrides"]])
+
+    def test_advisory_severity_change_needs_a_rationale_and_is_recorded(self):
+        org = v11(mini_org([advisory(MINI_RULE, severity="medium")]))
+        without = v11(mini_scoped([{"ref": MINI_RULE, "severity": "high"}]))
+        with self.assertRaises(ResolutionError) as context:
+            resolve(org, mini_request(), [MINI], scoped=without)
+        self.assertIn("changing advisory", "\n".join(context.exception.problems))
+        with_reason = v11(mini_scoped([{"ref": MINI_RULE, "severity": "high", "rationale": "Payments scope"}]))
+        snapshot = resolve(org, mini_request(), [MINI], scoped=with_reason)
+        self.assertEqual(snapshot["rules"][0]["severity"], "high")
+        self.assertIn({"ref": MINI_RULE, "field": "severity", "organization": "medium", "scoped": "high",
+                       "rationale": "Payments scope"}, snapshot["overrides"])
+
+    def test_advisory_severity_may_be_lowered_with_a_rationale(self):
+        org = v11(mini_org([advisory(MINI_RULE, severity="high")]))
+        scoped = v11(mini_scoped([{"ref": MINI_RULE, "severity": "low", "rationale": "Internal tool"}]))
+        self.assertEqual(resolve(org, mini_request(), [MINI], scoped=scoped)["rules"][0]["severity"], "low")
+
+    def test_snapshot_carries_severity_reviewers_and_limits(self):
+        org = v11(mini_org([advisory(MINI_RULE, severity="high")]))
+        org["authorities"]["reviews"] = ["example-lead"]
+        org["gate"] = {"advisory_limits": {"high": 0}}
+        snapshot = resolve(org, mini_request(), [MINI])
+        self.assertEqual(snapshot["schema_version"], "1.1.0")
+        self.assertEqual(snapshot["rules"][0]["severity"], "high")
+        self.assertEqual(snapshot["authorities"]["reviews"], ["example-lead"])
+        self.assertEqual(snapshot["gate"], {"advisory_limits": {"high": 0}})
+        self.assertEqual(review_profile.verify(snapshot), snapshot["snapshot_id"])
+
+    def test_snapshot_without_reviewers_or_limits_has_empty_settings(self):
+        snapshot = resolve(mini_org([advisory(MINI_RULE)]), mini_request(), [MINI])
+        self.assertEqual(snapshot["authorities"]["reviews"], [])
+        self.assertEqual(snapshot["gate"], {"advisory_limits": {}})
+        self.assertIsNone(snapshot["rules"][0]["severity"])
+
+    def test_snapshot_of_the_previous_version_is_refused(self):
+        snapshot = resolve(mini_org(), mini_request(), [MINI])
+        snapshot["schema_version"] = "1.0.0"
+        with self.assertRaises(ResolutionError):
+            verify(snapshot)
 
 
 if __name__ == "__main__":

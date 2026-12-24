@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "profile_id": "example-organization",
   "profile_version": "1.0.0",
   "level": "organization",
@@ -8,8 +8,10 @@
   "owner": "Example architecture board",
   "authorities": {
     "exceptions": ["example-board"],
-    "applicability": ["example-lead-architect"]
+    "applicability": ["example-lead-architect"],
+    "reviews": ["example-lead-architect"]
   },
+  "gate": { "advisory_limits": { "high": 0, "medium": 1 } },
   "catalogs": [
     {
       "catalog_id": "core-architecture-knowledge",
@@ -18,11 +20,11 @@
     }
   ],
   "rules": [
-    { "ref": "core-architecture-knowledge/RULE-012", "enforcement": "mandatory", "human_review": true, "waivable": false },
-    { "ref": "core-architecture-knowledge/RULE-022", "enforcement": "mandatory", "human_review": false, "waivable": true },
-    { "ref": "core-architecture-knowledge/RULE-009", "enforcement": "advisory", "human_review": false }
+    { "ref": "core-architecture-knowledge/RULE-012", "enforcement": "mandatory", "human_review": true, "waivable": false, "severity": "high" },
+    { "ref": "core-architecture-knowledge/RULE-022", "enforcement": "mandatory", "human_review": false, "waivable": true, "severity": "high" },
+    { "ref": "core-architecture-knowledge/RULE-009", "enforcement": "advisory", "human_review": false, "severity": "medium" }
   ],
   "decision_areas": [
-    { "ref": "core-architecture-knowledge/AREA-001", "expected": "OPT-002", "enforcement": "advisory", "human_review": false }
+    { "ref": "core-architecture-knowledge/AREA-001", "expected": "OPT-002", "enforcement": "advisory", "human_review": false, "severity": "medium" }
   ]
 }

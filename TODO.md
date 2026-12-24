@@ -44,24 +44,30 @@ Open tasks are not implemented, and nothing here is approved governance policy.
   verifiable snapshot, or refuses. Tests run every combination of organization and scoped settings:
   none loses or weakens a mandatory selection. It evaluates no rules, computes no gates, is not
   packaged and no skill uses it yet.
-- [ ] **Design-review executor:** implement and test rule evaluation, evidence
-  locators, applicability/exclusion, pass/fail/unknown/not-applicable, finding
-  traceability and pass/fail/needs-review gates separately from DAP readiness.
-  Start from the resolver's snapshot. Gate thresholds and severity are still to be defined, and a
-  rule whose applicability is `undetermined` must not pass silently.
+- [x] **Design-review executor:** built 2026-12-24 as a proposal
+  ([design](docs/design-review-executor-design.md)). `scripts/review_design.py` takes the resolver's
+  snapshot, the submitted files, an assessor's result per rule and decisions by people. It checks that
+  the evidence exists and reports each rule's outcome and a `pass`, `fail` or `needs_review` gate,
+  separately from DAP readiness. It judges no rule itself, is not packaged and no skill uses it yet.
+- [ ] **Approve the executor's decisions:** the owner has to confirm or change the seven decisions in
+  the [design](docs/design-review-executor-design.md#decisions-to-confirm), above all the meaning of
+  `fail` and `needs_review`, the limits on advisory failures and what a reviewer may decide. The tasks
+  below build on them.
 - [ ] **Create and update reuse:** demonstrate that authoring, change-impact
   analysis and design review use the same versioned catalog without duplicating
   rules or rewriting approved ADRs.
 - [ ] **Fitness function mapping:** map automatable rules to document, static
   source and runtime verification, preserving planned-vs-executed distinction
   and human adjudication for non-automatable checks.
-- [ ] **Consumer API contracts:** specify app-neutral request/result envelopes,
-  frozen inputs, profile/catalog identity and version, structured findings,
-  source/evidence references, gate results, unavailable status, and auth boundary.
+- [ ] **Consumer API contracts:** specify app-neutral request/result envelopes, an unavailable
+  status and the authentication boundary. The executor's assessment, dispositions and report schemas
+  already cover frozen inputs, profile/catalog identity and version, structured findings,
+  source/evidence references and gate results.
 - [ ] **Test fixtures:** add representative modular-monolith and microservices
   architectures with a variety of profile selections, conditional applicability,
-  conflicts, exceptions, insufficient evidence, unapproved profile and update
-  invalidation. Include property/invariant tests for gate precedence and unknowns.
+  conflicts and exceptions. The executor's tests already cover insufficient evidence, an unapproved
+  profile, update invalidation, gate precedence and unknowns on a synthetic catalog, and the payments
+  example is a first, very small microservices submission.
 - [ ] **Packaging and validation:** increment plugin version, rebuild generated
   Claude/Codex plugin with `scripts/build_plugin.py`, run the full offline
   suite, and record actual results. Do not hand-edit generated `plugins/` files.

@@ -6,7 +6,7 @@
 
 The governance administrator (an architect, committee or other authorized owner) maintains criteria, reference materials, organization defaults, review profiles, rules and gates. The submitter (any authorized role) supplies architecture documentation, diagrams and available evidence. A future web application owns RBAC, organization-specific profile instances, storage, submissions, evaluation runs and report history. Portable `arch-skills` owns reusable knowledge and skill contracts.
 
-A proposed, unapproved JSON Schema, an illustrative example and a small curated, partial [core catalog](../review-catalog/catalogs/core.catalog.json) for these concepts live in [review-catalog/](../review-catalog/README.md). An [evaluation profile resolver](evaluation-profile-resolver-design.md) turns profiles, exceptions and submission facts into a frozen snapshot. It covers the profile part of steps 1 and 2 of the review sequence below. No skill consumes either of them yet, and nothing evaluates rules or gates.
+A proposed, unapproved JSON Schema, an illustrative example and a small curated, partial [core catalog](../review-catalog/catalogs/core.catalog.json) for these concepts live in [review-catalog/](../review-catalog/README.md). An [evaluation profile resolver](evaluation-profile-resolver-design.md) turns profiles, exceptions and submission facts into a frozen snapshot. It covers the profile part of steps 1 and 2 of the review sequence below. A [design-review executor](design-review-executor-design.md), whose design is not approved yet, covers steps 3 and 4 and the profile's part of step 5: an assessor supplies the result of each rule, and the executor checks the evidence and computes the gate. No skill uses any of them yet.
 
 ## Five distinct concepts
 
@@ -18,7 +18,7 @@ A proposed, unapproved JSON Schema, an illustrative example and a small curated,
 | Decision area / option | Expected architecture choice in a specific scope | Topology: microservices or modular monolith |
 | Gate | Threshold and acceptance condition over rule outcomes | No confirmed critical policy violations |
 
-An evaluation profile binds rule and decision-area selections, extra applicability conditions, mandatory or advisory enforcement and a separate human-review setting to a version. Exceptions are separate, time-limited records, and gate thresholds are planned with the design-review executor. An organization's mandatory setting binds every scope: a scoped profile can tighten it, never weaken it. Missing evidence does not establish compliance. The catalog is extensible, not a claim to exhaustively list all architectural options.
+An evaluation profile binds rule and decision-area selections, extra applicability conditions, mandatory or advisory enforcement and a separate human-review setting to a version. Exceptions are separate, time-limited records. The organization profile also sets the gate's limits on advisory failures, by severity. An organization's mandatory setting binds every scope: a scoped profile can tighten it, never weaken it. Missing evidence does not establish compliance. The catalog is extensible, not a claim to exhaustively list all architectural options.
 
 ## Reference classifications and dimensions
 
@@ -58,7 +58,7 @@ Do not treat event-driven communication as a competing alternative to microservi
 - `arch-evaluate` remains the independent deterministic DAP process-readiness evaluator under its current schema and rubric, not a replacement profile gate engine.
 - `arch-fitness` maps objective, automatable checks to rule IDs while separating planned checks from executed verification.
 
-An application-neutral result contract will need a frozen input identity, versioned profile/catalog/rules, applicability, source and evidence locators, rule outcomes, gate outcomes, human dispositions, unsupported/unavailable status and reproducible report identity. This is *planned* work in [TODO.md](../TODO.md), not an existing released API.
+An application-neutral result contract needs a frozen input identity, versioned profile/catalog/rules, applicability, source and evidence locators, rule outcomes, gate outcomes, human dispositions, unsupported/unavailable status and reproducible report identity. The executor's [report](design-review-executor-design.md#the-report) has all of these except an unsupported/unavailable status. That status, the request/result envelopes and the authentication boundary are *planned* work in [TODO.md](../TODO.md), and nothing here is a released API.
 
 ## Invariants
 

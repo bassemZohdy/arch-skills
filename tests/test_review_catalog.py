@@ -659,6 +659,20 @@ class OrphanSourceTests(unittest.TestCase):
         self.assertEqual(unused_source_ids(data), [])
 
 
+class ExecutorSchemaTests(unittest.TestCase):
+    """The three contracts of the design-review executor are valid draft 2020-12 schemas at version 1.0.0."""
+
+    def test_executor_schemas_are_valid_draft_2020_12(self):
+        from jsonschema import Draft202012Validator
+        for name in ("assessment", "dispositions", "report"):
+            with self.subTest(schema=name):
+                schema = json.loads((ROOT / "review-catalog" / f"evaluation-{name}.schema.json").read_text(encoding="utf-8"))
+                Draft202012Validator.check_schema(schema)
+                self.assertIn(f"urn:arch-skills:evaluation-{name}:schema:1.0.0", schema["$id"])
+                self.assertIn("(proposal, not an approved standard)", schema["title"])
+                self.assertIs(schema["additionalProperties"], False)
+
+
 class DapBoundaryTests(unittest.TestCase):
     def test_dap_rubric_is_unchanged(self):
         rubric = json.loads((ROOT / "framework" / "criteria-catalog.json").read_text(encoding="utf-8"))
@@ -670,6 +684,8 @@ class DapBoundaryTests(unittest.TestCase):
             self.assertNotIn("review-catalog", text, name)
             self.assertNotIn("review_catalog", text, name)
             self.assertNotIn("review_profile", text, name)
+            self.assertNotIn("review_documents", text, name)
+            self.assertNotIn("review_design", text, name)
             self.assertNotIn("evaluation-", text, name)
 
 
