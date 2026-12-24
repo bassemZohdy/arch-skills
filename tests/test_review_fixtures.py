@@ -273,10 +273,10 @@ class FixtureFilesTest(unittest.TestCase):
             with self.subTest(path=str(path.relative_to(FIXTURES))):
                 self.assertIsNone(HEX_64.search(path.read_text(encoding="utf-8")))
 
-    def test_requirements_and_architecture_declare_synthetic_fixture(self):
-        """Each requirements.md and architecture.md says that it is a synthetic test fixture."""
-        documents = sorted(p for p in FIXTURES.rglob("*.md") if p.name in ("requirements.md", "architecture.md"))
-        self.assertGreater(len(documents), 0, "the walk must find at least one requirements or architecture file")
+    def test_fixture_documents_declare_synthetic_fixture(self):
+        """Every Markdown file below the fixtures, except the README, says that it is a synthetic test fixture."""
+        documents = sorted(p for p in FIXTURES.rglob("*.md") if p.name != "README.md")
+        self.assertGreater(len(documents), 0, "the walk must find at least one fixture document")
         for path in documents:
             with self.subTest(path=str(path.relative_to(FIXTURES))):
                 self.assertRegex(path.read_text(encoding="utf-8"), SYNTHETIC)

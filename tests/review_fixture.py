@@ -6,6 +6,10 @@ binds one document to another: the baseline_hash of the request and the assessme
 exception and assessment entry, and the assessment_hash of each disposition. stamp() recomputes all of them after
 a test has changed a document in memory. approve() is for tests only: it returns an in-memory copy in which both
 profiles are approved. Nothing in the repository may claim approval, so no file on disk is ever approved here.
+
+The order desk has three histories that share its profiles, exceptions and core catalog: load() is the first
+review, load_create() is the authoring snapshot before any design existed, and load_update() is the second review
+after a change. load_update() also returns the change block that describes that change.
 """
 from __future__ import annotations
 
@@ -26,6 +30,8 @@ FIXTURES = ROOT / "tests" / "review-fixtures"
 ORGANIZATION_PATH = FIXTURES / "organization.json"
 CORE_PATH = ROOT / "review-catalog" / "catalogs" / "core.catalog.json"
 NAMES = ("modular-monolith", "microservices")
+ORDER_DESK = "modular-monolith"
+UPDATE_NAME = "modular-monolith-r8"
 SCHEMA_VERSION = "1.0.0"
 ILLUSTRATIVE = "illustrative"
 ACTIVE = "active"
@@ -50,26 +56,65 @@ def load(name, files=None):
     Raises:
         ValueError: When the name is not one of NAMES.
     """
-    if name not in NAMES:
-        raise ValueError(f"unknown fixture {name!r}; expected one of {NAMES}")
-    folder = FIXTURES / name
-    review = load_json(folder / "review.json")
-    assessment = review["assessment"]
-    documents = {
-        "organization": load_json(ORGANIZATION_PATH),
-        "scoped": review["scoped"],
-        "request": review["request"],
-        "exceptions": {"schema_version": SCHEMA_VERSION, "exceptions_id": f"{name}-exceptions",
-                       "status": ILLUSTRATIVE, "exceptions": review["exceptions"]},
-        "catalogs": [load_json(CORE_PATH)],
-        "files": review_design.read_submission(folder / "submission") if files is None else files,
-        "assessment": dict({"schema_version": SCHEMA_VERSION, "status": ILLUSTRATIVE, "baseline_hash": "",
-                            "rules": [], "decision_areas": []},
-                           **{key: assessment[key] for key in ASSESSMENT_FIELDS}),
-        "dispositions": {"schema_version": SCHEMA_VERSION, "dispositions_id": f"{name}-dispositions",
-                         "status": ILLUSTRATIVE, "dispositions": review["dispositions"]},
-        "expected": review["expected"],
-    }
+    review = _review_file(name)
+    documents = dict(
+        _shared(name, review),
+        request=review["request"],
+        files=_submission(name) if files is None else files,
+        assessment=_assessment(review["assessment"]),
+        dispositions=_dispositions(name, review["dispositions"]),
+        expected=review["expected"],
+    )
+    return stamp(documents)
+
+
+def load_create():
+    """Return the documents that resolve the authoring snapshot of the order desk, before any review.
+
+    The organization, the scoped profile, the exceptions and the core catalog are the ones load() uses. The request
+    and the files come from create/review.json: only the files that it lists, taken from the submission folder.
+
+    Returns:
+        A dict with organization, scoped, request, exceptions, catalogs, files and expected. It has no assessment and
+        no dispositions, and its hashes are stamped.
+    """
+    folder = FIXTURES / ORDER_DESK
+    review = load_json(folder / "create" / "review.json")
+    submitted = review_design.read_submission(folder / "submission")
+    documents = dict(
+        _shared(ORDER_DESK, load_json(folder / "review.json")),
+        request=review["request"],
+        files={path: submitted[path] for path in review["files"]},
+        expected=review["expected"],
+    )
+    return stamp(documents)
+
+
+def load_update():
+    """Return the documents of the second review of the order desk, after the change of update/.
+
+    The files are the base submission with the files of update/submission laid over them, so a file that the change
+    does not touch keeps its bytes. The request is the base request with the keys of the update's request replaced,
+    so the determinations are taken over. The assessment, dispositions and expected come from update/review.json.
+
+    Returns:
+        A dict like load(), with the change block of update/review.json under the key change. Its hashes are stamped.
+    """
+    folder = FIXTURES / ORDER_DESK
+    base = load_json(folder / "review.json")
+    update = load_json(folder / "update" / "review.json")
+    request = copy.deepcopy(base["request"])
+    request.update(copy.deepcopy(update["request"]))
+    files = {**_submission(ORDER_DESK), **review_design.read_submission(folder / "update" / "submission")}
+    documents = dict(
+        _shared(ORDER_DESK, base),
+        request=request,
+        files=dict(sorted(files.items())),
+        assessment=_assessment(update["assessment"]),
+        dispositions=_dispositions(UPDATE_NAME, update["dispositions"]),
+        expected=update["expected"],
+        change=update["change"],
+    )
     return stamp(documents)
 
 
@@ -77,7 +122,8 @@ def stamp(documents):
     """Recompute every hash of the documents in place and return them.
 
     The baseline_hash comes from the files, the catalog pin from the catalog, each target_hash from the catalog
-    object it names, and each assessment_hash from the baseline and the assessment entry it decides.
+    object it names, and each assessment_hash from the baseline and the assessment entry it decides. A document
+    that is not present, such as the assessment of an authoring snapshot, is skipped.
 
     Args:
         documents: The documents as returned by load(), possibly changed in memory by a test.
@@ -88,7 +134,6 @@ def stamp(documents):
     baseline = review_design.baseline_hash(documents["files"])
     objects = _catalog_objects(documents["catalogs"])
     documents["request"]["submission"]["baseline_hash"] = baseline
-    documents["assessment"]["baseline_hash"] = baseline
     for pin in documents["organization"]["catalogs"]:
         catalog = next(item for item in documents["catalogs"] if item["catalog_id"] == pin["catalog_id"])
         pin["catalog_version"] = catalog["catalog_version"]
@@ -96,11 +141,13 @@ def stamp(documents):
     for entry in documents["exceptions"]["exceptions"]:
         entry["target_hash"] = content_hash(objects[entry["target"]])
     entries = {}
-    for group in ("rules", "decision_areas"):
-        for entry in documents["assessment"][group]:
-            entry["target_hash"] = content_hash(objects[entry["ref"]])
-            entries[entry["ref"]] = entry
-    for record in documents["dispositions"]["dispositions"]:
+    if "assessment" in documents:
+        documents["assessment"]["baseline_hash"] = baseline
+        for group in ("rules", "decision_areas"):
+            for entry in documents["assessment"][group]:
+                entry["target_hash"] = content_hash(objects[entry["ref"]])
+                entries[entry["ref"]] = entry
+    for record in documents.get("dispositions", {}).get("dispositions", []):
         record["assessment_hash"] = content_hash({"baseline_hash": baseline, "entry": entries.get(record["target"])})
     return documents
 
@@ -125,8 +172,25 @@ def approve(documents):
                                "evidence": list(APPROVAL_EVIDENCE),
                                "content_hash": review_profile.approval_hash(profile)}
     for key in ("request", "exceptions", "assessment", "dispositions"):
-        approved[key]["status"] = ACTIVE
+        if key in approved:
+            approved[key]["status"] = ACTIVE
     return approved
+
+
+def snapshot_of(documents):
+    """Resolve the documents into a snapshot, without evaluating a submission.
+
+    Args:
+        documents: The documents as returned by any loader, or approve().
+
+    Returns:
+        The snapshot dict.
+
+    Raises:
+        ResolutionError: When the documents are refused.
+    """
+    return resolve(documents["organization"], documents["request"], documents["catalogs"],
+                   scoped=documents["scoped"], exceptions=documents["exceptions"])
 
 
 def review(documents):
@@ -141,8 +205,7 @@ def review(documents):
     Raises:
         ResolutionError or ReviewError: When the documents are refused.
     """
-    snapshot = resolve(documents["organization"], documents["request"], documents["catalogs"],
-                       scoped=documents["scoped"], exceptions=documents["exceptions"])
+    snapshot = snapshot_of(documents)
     report = evaluate(snapshot, documents["assessment"], documents["files"], documents["dispositions"])
     return snapshot, report
 
@@ -173,6 +236,42 @@ def reasons(report):
 def accepted(report):
     """Return the short ids of the selections that an exception in effect accepts."""
     return sorted(short(ref) for ref in report["gate"]["accepted_exceptions"])
+
+
+def _review_file(name):
+    """Return the parsed review.json of a fixture, after checking its name."""
+    if name not in NAMES:
+        raise ValueError(f"unknown fixture {name!r}; expected one of {NAMES}")
+    return load_json(FIXTURES / name / "review.json")
+
+
+def _submission(name):
+    """Return the submission files of a fixture as read from disk."""
+    return review_design.read_submission(FIXTURES / name / "submission")
+
+
+def _shared(name, review):
+    """Return the documents that every history of a fixture shares: the profiles, exceptions and core catalog."""
+    return {
+        "organization": load_json(ORGANIZATION_PATH),
+        "scoped": review["scoped"],
+        "exceptions": {"schema_version": SCHEMA_VERSION, "exceptions_id": f"{name}-exceptions",
+                       "status": ILLUSTRATIVE, "exceptions": review["exceptions"]},
+        "catalogs": [load_json(CORE_PATH)],
+    }
+
+
+def _assessment(block):
+    """Return an assessment document from the block of a review.json file, with its fixed fields."""
+    return dict({"schema_version": SCHEMA_VERSION, "status": ILLUSTRATIVE, "baseline_hash": "",
+                 "rules": [], "decision_areas": []},
+                **{key: block[key] for key in ASSESSMENT_FIELDS})
+
+
+def _dispositions(name, records):
+    """Return a dispositions document for the given records, with its id derived from the fixture name."""
+    return {"schema_version": SCHEMA_VERSION, "dispositions_id": f"{name}-dispositions",
+            "status": ILLUSTRATIVE, "dispositions": records}
 
 
 def _catalog_objects(catalogs):

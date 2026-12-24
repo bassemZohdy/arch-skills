@@ -53,9 +53,11 @@ Open tasks are not implemented, and nothing here is approved governance policy.
   the [design](docs/design-review-executor-design.md#decisions-to-confirm), above all the meaning of
   `fail` and `needs_review`, the limits on advisory failures and what a reviewer may decide. The tasks
   below build on them.
-- [ ] **Create and update reuse:** demonstrate that authoring, change-impact
-  analysis and design review use the same versioned catalog without duplicating
-  rules or rewriting approved ADRs.
+- [x] **Create and update reuse:** done 2026-12-25. One [workflow page](review-catalog/workflow.md) serves authors,
+  reviewers and updates. Tests follow the order desk fixture from its requirements through a first review
+  and a change to a second one: catalog, profiles and rule wording have the same hashes throughout, the
+  accepted decision record is superseded and not rewritten, the links find the affected rules, and no rule
+  is copied into a skill.
 - [x] **Fitness function mapping:** done 2026-12-25.
   [12 checks](review-catalog/README.md#checks-for-automatable-rules) cover the 9 automatable rules of the core
   catalog, each marked as a document, static source or runtime check. The file is a plan without results:

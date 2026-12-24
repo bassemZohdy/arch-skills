@@ -1,0 +1,12 @@
+{
+  "check_id": "CHK-004",
+  "rule": "core-architecture-knowledge/RULE-008",
+  "result": "pass",
+  "tool": "contract-lint 2.3",
+  "revision": "order-desk r8",
+  "environment": "build server",
+  "executed_at": "2026-06-11T06:55:00Z",
+  "details": [
+    { "file": "api/scanner-api.json", "specification_edition": "3.1.1", "api_release": "1.4.0" }
+  ]
+}

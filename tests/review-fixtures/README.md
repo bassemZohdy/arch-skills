@@ -16,4 +16,10 @@ approved: every status is `illustrative`.
 - The files hold no hashes. `tests/review_fixture.py` adds them when it loads a fixture, so a change to the core catalog
   or to a submission needs no refresh here.
 
+The order desk also has a history, for testing that authors, reviewers and later changes use the same rules:
+
+- `create/review.json` is the request at the start of the design, when only `requirements.md` exists.
+- `update/` is a change after the first review: `submission/` holds only the new and changed files, and `review.json` the
+  change, its trace links and the complete second assessment. Its request takes over the answers of the first one.
+
 Tests set the profiles to `approved` in memory where they need a gate result of `pass`.

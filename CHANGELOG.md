@@ -14,6 +14,7 @@ Notable changes to this repository. Versions are the `version` of the generated 
 - `tests/review-fixtures/`: two synthetic architectures, a modular monolith and a microservices system, with complete review inputs and hand-written expected outcomes.
 - `review-catalog/checks/core.checks.json` with its schema: what an automated check can look at for each of the 9 automatable rules of the core catalog, and what it leaves to a person. It holds no results. `scripts/review_catalog.py validate-checks` checks it against the catalog.
 - `docs/review-consumer-contract.md` and `review-catalog/evaluation-run.schema.json`: how an application calls the review tools, records each run (including `unavailable`), and which identity fields it has to set itself. Proposal; no application uses it yet.
+- `review-catalog/workflow.md`: how authors, reviewers and updates use the same resolved rules, with tests that follow one fixture from its requirements through two reviews.
 
 ### Changed
 - `scripts/review_catalog.py` refuses JSON files that repeat a key, contain `NaN` or `Infinity`, or are not UTF-8. Python's JSON parser silently keeps the last of two repeated keys.

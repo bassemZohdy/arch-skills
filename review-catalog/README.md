@@ -31,6 +31,7 @@ Schema 1.1.0 adds optional `relationships` between sources (`remedied_by` from a
 ## Files
 
 - `review-catalog.schema.json`: JSON Schema draft 2020-12, `additionalProperties: false` everywhere.
+- `workflow.md`: how to create, review and update an architecture under a review profile, step by step.
 - `taxonomy.md`: definitions of the schema's enumerated values. A test fails when the schema and this page disagree.
 - `examples/illustrative.catalog.json`: a small illustrative catalog. Topology, interaction model and data ownership are separate decision areas, so event-driven communication does not compete with microservices.
 - `catalogs/core.catalog.json`: the curated starting set, status `proposed`.

@@ -1,0 +1,19 @@
+{
+  "files": ["requirements.md"],
+  "request": {
+    "schema_version": "1.0.0",
+    "request_id": "fixture-order-desk-authoring",
+    "status": "illustrative",
+    "scope_id": "order-desk",
+    "submission": { "submission_id": "fixture-order-desk", "baseline_revision": "r1, requirements only" },
+    "as_of": "2026-02-02T09:00:00Z",
+    "determinations": [
+      { "ref": "core-architecture-knowledge/RULE-024", "condition": "A recovery time objective or a recovery point objective is declared", "value": "true", "rationale": "REQ-007 declares both", "evidence": ["requirements.md#After the loss of the main site"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-026", "condition": "The design has at least one performance requirement", "value": "true", "rationale": "REQ-005 and REQ-006 are performance requirements", "evidence": ["requirements.md#Confirming an order takes at most 800 ms"], "decided_by": "fixture-lead" }
+    ]
+  },
+  "expected": {
+    "applicable": ["RULE-024", "RULE-026"],
+    "undetermined": ["RULE-006", "RULE-008", "RULE-009", "RULE-012", "RULE-018", "RULE-022", "RULE-029"]
+  }
+}

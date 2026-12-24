@@ -1,0 +1,56 @@
+{
+  "change": {
+    "id": "CR-01",
+    "summary": "An unpaid invoice has to show the current delivery address (REQ-008)",
+    "kind": "requirements",
+    "changed_ids": ["REQ-008"],
+    "links": [
+      { "from": "REQ-001", "to": "DES-001" },
+      { "from": "REQ-002", "to": "DES-002" },
+      { "from": "REQ-003", "to": "DES-003" },
+      { "from": "REQ-008", "to": "DES-001" },
+      { "from": "REQ-008", "to": "DES-003" },
+      { "from": "ADR-0002", "to": "DES-001" },
+      { "from": "ADR-0002", "to": "DES-003" }
+    ],
+    "expected_affected_rules": ["RULE-006", "RULE-012", "RULE-018", "RULE-022"],
+    "expected_unaffected_rules": ["RULE-008", "RULE-024", "RULE-026"]
+  },
+  "request": {
+    "request_id": "fixture-order-desk-review-r8",
+    "submission": { "submission_id": "fixture-order-desk", "baseline_revision": "r8" },
+    "as_of": "2026-06-12T10:00:00Z"
+  },
+  "assessment": {
+    "assessment_id": "fixture-order-desk-assessment-r8",
+    "assessed_by": "fixture-assessor",
+    "assessed_at": "2026-06-12T13:00:00Z",
+    "rules": [
+      { "ref": "core-architecture-knowledge/RULE-006", "result": "pass", "rationale": "Both threats still have a planned control, a passed test and an accepted residual risk. The new call stays inside the application and adds no threat.", "evidence": ["architecture.md#Threats", "architecture.md#Runtime view: changing a delivery address", "evidence/security-tests.md#Security tests"], "affected": ["DES-001"] },
+      { "ref": "core-architecture-knowledge/RULE-008", "result": "pass", "rationale": "The contract did not change. Check CHK-004 was executed again for r8.", "evidence": ["api/scanner-api.json#/openapi", "api/scanner-api.json#/info/version", "checks/openapi-edition.json#/result"] },
+      { "ref": "core-architecture-knowledge/RULE-012", "result": "pass", "rationale": "The new decision is recorded in ADR-0003 with its context, two options and consequences. It supersedes ADR-0002, whose reasoning is unchanged.", "evidence": ["decisions/ADR-0001-modular-monolith.md#Options considered", "decisions/ADR-0002-billing-does-not-call-orders.md#Options considered", "decisions/ADR-0003-orders-reports-address-changes.md#Options considered", "decisions/ADR-0003-orders-reports-address-changes.md#Consequences"], "affected": ["DES-001", "DES-002", "DES-003"] },
+      { "ref": "core-architecture-knowledge/RULE-018", "result": "pass", "rationale": "All views were compared again for r8, including the new runtime view, and no contradiction was found.", "evidence": ["architecture.md#View comparison"], "affected": ["DES-001", "DES-002", "DES-003"] },
+      { "ref": "core-architecture-knowledge/RULE-022", "result": "pass", "rationale": "The scanner app is still the only retry owner at the only external boundary. The new call stays inside one process.", "evidence": ["architecture.md#Interfaces"], "affected": ["DES-001"] },
+      { "ref": "core-architecture-knowledge/RULE-024", "result": "pass", "rationale": "The exercises for r7 met both objectives and included all four parts. The deployment did not change in r8.", "evidence": ["evidence/restore-exercise.md#Restore", "evidence/restore-exercise.md#Failover", "evidence/restore-exercise.md#Included in both exercises", "architecture.md#Deployment view"] },
+      { "ref": "core-architecture-knowledge/RULE-026", "result": "fail", "rationale": "REQ-006 still names no metric, no threshold and no workload.", "evidence": ["requirements.md#Searching old orders must be fast."], "affected": ["REQ-006"], "recommendation": "Give REQ-006 a metric, a workload and a threshold that follows from what clerks need." }
+    ],
+    "decision_areas": [
+      { "ref": "core-architecture-knowledge/AREA-001", "observed": "OPT-002", "rationale": "Still one deployable application with three modules whose interfaces the build enforces.", "evidence": ["architecture.md#Module view", "decisions/ADR-0001-modular-monolith.md#Decision"] },
+      { "ref": "core-architecture-knowledge/AREA-003", "observed": "OPT-009", "rationale": "The address in an invoice is written by billing alone. Orders only calls its interface.", "evidence": ["architecture.md#Module view", "architecture.md#Runtime view: changing a delivery address"] },
+      { "ref": "core-architecture-knowledge/AREA-005", "observed": "OPT-016", "rationale": "Site B is still kept ready and serves no traffic before a failure.", "evidence": ["architecture.md#Deployment view"] }
+    ]
+  },
+  "dispositions": [
+    { "id": "DSP-003", "target": "core-architecture-knowledge/RULE-006", "decision": "confirmed", "reviewed_by": "fixture-reviewer", "reviewed_at": "2026-06-13T09:00:00Z", "rationale": "The change adds no way into the system." },
+    { "id": "DSP-004", "target": "core-architecture-knowledge/RULE-012", "decision": "confirmed", "reviewed_by": "fixture-reviewer", "reviewed_at": "2026-06-13T09:15:00Z", "rationale": "ADR-0003 is complete and replaces ADR-0002 without changing its reasoning." }
+  ],
+  "expected": {
+    "outcomes": {
+      "RULE-006": "pass", "RULE-008": "pass", "RULE-009": "not_applicable", "RULE-012": "pass", "RULE-018": "pass", "RULE-022": "pass",
+      "RULE-024": "pass", "RULE-026": "fail", "RULE-029": "not_applicable", "AREA-001": "pass", "AREA-003": "pass", "AREA-005": "pass"
+    },
+    "accepted": [],
+    "gate_when_approved": "pass",
+    "reasons_when_approved": {}
+  }
+}
