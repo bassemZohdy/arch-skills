@@ -45,6 +45,10 @@ Only a `completed` evaluation has a gate result. Show `refused` and `unavailable
 `fail`. The word `unavailable` means the same as in the [DAP adapter contract](dap-adapter-contract.md): nothing was
 measured, so it says nothing about the design.
 
+Each input has a `role`, the `id` that the document itself carries (`profile_id`, `request_id`, `catalog_id`,
+`exceptions_id`, `snapshot_id`, `assessment_id` or `dispositions_id`), and the `content_hash` that
+`review_profile.py hash` prints for it. For the submission, these are its `submission_id` and its `baseline_hash`.
+
 ### From a process to a status
 
 The first line that matches decides.
@@ -56,16 +60,19 @@ The first line that matches decides.
 | `resolve` or `worksheet` exits with 0, or `evaluate` with 0, 3 or 4, and the output file verifies | `completed` |
 | Anything else | `unavailable` |
 
+- Start the process with the environment variable `PYTHONIOENCODING=utf-8`. Otherwise the text of the problems follows the
+  code page of the machine, and characters outside it arrive escaped.
 - Exit code 1 alone does not mean `refused`. Python also exits with 1 after a crash or when a package is missing.
 - Take the gate result from the verified report, not from the exit code or the printed text. The two must agree: 0 is
   `pass`, 3 is `fail` and 4 is `needs_review`. If they differ, the run is `unavailable`.
 - `verify` checks snapshots and reports. A worksheet has no `verify`; it is valid when it is readable JSON.
-- In Python, `ResolutionError` and `ReviewError` mean `refused`, and their `problems` are the problems. Any other
-  exception means `unavailable`.
+- In Python, `ResolutionError` and `ReviewError` mean `refused`, and their `problems` are the problems. `CatalogError`,
+  which `load_json` raises for an unreadable file, also means `refused`, and its text is the problem. Any other exception
+  means `unavailable`.
 
 ### Examples
 
-An evaluation has been requested. For the submission, `content_hash` is its `baseline_hash`.
+An evaluation has been requested.
 
 ```json
 {
@@ -77,9 +84,9 @@ An evaluation has been requested. For the submission, `content_hash` is its `bas
   "requested_at": "2026-06-03T10:05:00Z",
   "finished_at": null,
   "inputs": [
-    { "role": "snapshot", "id": "payments review 001", "content_hash": "1111111111111111111111111111111111111111111111111111111111111111" },
-    { "role": "submission", "id": "payments r12", "content_hash": "2222222222222222222222222222222222222222222222222222222222222222" },
-    { "role": "assessment", "id": "payments assessment 001", "content_hash": "3333333333333333333333333333333333333333333333333333333333333333" }
+    { "role": "snapshot", "id": "9999999999999999999999999999999999999999999999999999999999999999", "content_hash": "1111111111111111111111111111111111111111111111111111111111111111" },
+    { "role": "submission", "id": "example-payments-submission-001", "content_hash": "2222222222222222222222222222222222222222222222222222222222222222" },
+    { "role": "assessment", "id": "example-payments-assessment-001", "content_hash": "3333333333333333333333333333333333333333333333333333333333333333" }
   ],
   "output": null,
   "gate": null,
@@ -101,9 +108,9 @@ The same run after it completed. `output.id` is the `report_id`. For `resolve` i
   "requested_at": "2026-06-03T10:05:00Z",
   "finished_at": "2026-06-03T10:05:02Z",
   "inputs": [
-    { "role": "snapshot", "id": "payments review 001", "content_hash": "1111111111111111111111111111111111111111111111111111111111111111" },
-    { "role": "submission", "id": "payments r12", "content_hash": "2222222222222222222222222222222222222222222222222222222222222222" },
-    { "role": "assessment", "id": "payments assessment 001", "content_hash": "3333333333333333333333333333333333333333333333333333333333333333" }
+    { "role": "snapshot", "id": "9999999999999999999999999999999999999999999999999999999999999999", "content_hash": "1111111111111111111111111111111111111111111111111111111111111111" },
+    { "role": "submission", "id": "example-payments-submission-001", "content_hash": "2222222222222222222222222222222222222222222222222222222222222222" },
+    { "role": "assessment", "id": "example-payments-assessment-001", "content_hash": "3333333333333333333333333333333333333333333333333333333333333333" }
   ],
   "output": { "kind": "report", "id": "4444444444444444444444444444444444444444444444444444444444444444" },
   "gate": "needs_review",
@@ -148,7 +155,7 @@ The tool did not answer in time.
   "requested_at": "2026-06-03T12:00:00Z",
   "finished_at": "2026-06-03T12:01:00Z",
   "inputs": [
-    { "role": "snapshot", "id": "payments review 001", "content_hash": "1111111111111111111111111111111111111111111111111111111111111111" }
+    { "role": "snapshot", "id": "9999999999999999999999999999999999999999999999999999999999999999", "content_hash": "1111111111111111111111111111111111111111111111111111111111111111" }
   ],
   "output": null,
   "gate": null,
@@ -167,11 +174,11 @@ them from a submission, from an agent's text or from a form that the person can 
 | --- | --- | --- |
 | `approval.approved_by`, `approval.approved_at` | Organization and scoped profile | The person who approved this version, at that moment |
 | `authorities.exceptions`, `authorities.applicability`, `authorities.reviews` | Organization profile | The people who hold these roles now |
-| `approved_by`, `approved_at` | Exceptions | The exception register, not the submitter |
+| `exceptions[].approved_by`, `exceptions[].approved_at` | Exceptions | The exception register, not the submitter |
 | `determinations[].decided_by` | Request | The person who answered the question |
 | `as_of` | Request | The application's clock when the review starts |
 | `assessed_by`, `assessed_at` | Assessment | The person, or the agent and its version, that the application started |
-| `reviewed_by`, `reviewed_at` | Dispositions | The person who confirmed or rejected the result |
+| `dispositions[].reviewed_by`, `dispositions[].reviewed_at` | Dispositions | The person who confirmed or rejected the result |
 
 Keep the roles apart. The submitter must not choose the profile, the exceptions or `as_of`, and must be neither the
 assessor nor a reviewer of the same submission. The tools cannot check this.

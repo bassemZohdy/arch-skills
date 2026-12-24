@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import re
 import subprocess
 import sys
@@ -34,31 +35,29 @@ CONTRACT_PATH = ROOT / "docs" / "review-consumer-contract.md"
 SCHEMA = load_json(SCHEMA_PATH)
 VALIDATOR = Draft202012Validator(SCHEMA)
 STATUSES = ("requested", "completed", "refused", "unavailable")
+KEYS_BY_STATUS = ("finished_at", "output", "gate", "problems", "reason")
 JSON_BLOCK = re.compile(r"^```json\n(.*?)^```", re.S | re.M)
 PROFILE_SCRIPT = SCRIPTS / "review_profile.py"
 DESIGN_SCRIPT = SCRIPTS / "review_design.py"
 SCRIPT_OF = {"resolve": PROFILE_SCRIPT, "worksheet": DESIGN_SCRIPT, "evaluate": DESIGN_SCRIPT}
+OUTPUT_KIND = {"resolve": "snapshot", "worksheet": "assessment", "evaluate": "report"}
 OK_CODES = {"resolve": {0}, "worksheet": {0}, "evaluate": {0, 3, 4}}
 GATE_EXIT = {"pass": 0, "fail": 3, "needs_review": 4}
 TOOL = {"id": "arch-skills", "version": "0.0.0-test"}
 MONOLITH = "modular-monolith"
 MICROSERVICES = "microservices"
 SNAPSHOT_TABLE = "evaluation-snapshot.schema.json"
-# The schema of each document named in the table, and the path of its entries: the table names the fields of the
-# entries of the exceptions and dispositions lists, and the fields of the other documents at the top level.
+# The schema of each document that the table names.
 DOCUMENT_SCHEMAS = {
-    "Organization and scoped profile": ("evaluation-profile.schema.json", ""),
-    "Organization profile": ("evaluation-profile.schema.json", ""),
-    "Exceptions": ("evaluation-exceptions.schema.json", "exceptions[]."),
-    "Request": ("evaluation-request.schema.json", ""),
-    "Assessment": ("evaluation-assessment.schema.json", ""),
-    "Dispositions": ("evaluation-dispositions.schema.json", "dispositions[]."),
+    "Organization and scoped profile": "evaluation-profile.schema.json",
+    "Organization profile": "evaluation-profile.schema.json",
+    "Exceptions": "evaluation-exceptions.schema.json",
+    "Request": "evaluation-request.schema.json",
+    "Assessment": "evaluation-assessment.schema.json",
+    "Dispositions": "evaluation-dispositions.schema.json",
 }
+FILLED = {"finished_at": "2026-06-03T10:05:02Z", "gate": "pass", "problems": ["x"], "reason": "x"}
 
-
-# ---------------------------------------------------------------------------------------------------------------------
-# Reference helper: a process run becomes a run record.
-# ---------------------------------------------------------------------------------------------------------------------
 
 def now():
     """Return the current UTC time as an RFC 3339 timestamp with seconds."""
@@ -82,8 +81,8 @@ def run_operation(operation, args, output, inputs, *, script=None, interpreter=(
                   before_verify=None):
     """Run one operation as a process and return its run record.
 
-    The application writes the record as requested before the call and replaces it once with the outcome. Both
-    records are checked against the schema.
+    This is a reference for consumers. The application writes the record as requested before the call and replaces
+    it once with the outcome, by the table "From a process to a status". Both records are checked against the schema.
 
     Args:
         operation: "resolve", "worksheet" or "evaluate". It is also the sub-command of the tool.
@@ -101,9 +100,11 @@ def run_operation(operation, args, output, inputs, *, script=None, interpreter=(
     requested_at = now()
     check(_record(operation, inputs, requested_at, "requested"))
     command = [*interpreter, str(script or SCRIPT_OF[operation]), operation, *args, "--output", str(output)]
+    # The tools print UTF-8 text on standard error, and the console encoding of Windows must not change it.
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     try:
         done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                              timeout=timeout)
+                              timeout=timeout, env=env)
     except subprocess.TimeoutExpired:
         status, fields = "unavailable", {"reason": f"No answer within {timeout:g} seconds"}
     except OSError as exc:
@@ -167,10 +168,6 @@ def _completed(kind, identifier):
     return "completed", {"output": {"kind": kind, "id": identifier}}
 
 
-# ---------------------------------------------------------------------------------------------------------------------
-# Fixture files and inputs for the runs.
-# ---------------------------------------------------------------------------------------------------------------------
-
 def write_fixture(folder, documents):
     """Write the documents and the submission of a fixture below folder and return the paths by name."""
     folder.mkdir(parents=True, exist_ok=True)
@@ -212,19 +209,16 @@ def snapshot_input(snapshot):
 
 
 def evaluate_inputs(documents, snapshot):
-    """Return the input records of an evaluate call."""
+    """Return the input records of an evaluate call. The submission is named by its id and its baseline hash."""
+    request_submission = documents["request"]["submission"]
     return [
         snapshot_input(snapshot),
-        input_record("submission", "submission", documents["request"]["submission"]["baseline_hash"]),
+        input_record("submission", request_submission["submission_id"], request_submission["baseline_hash"]),
         input_record("assessment", documents["assessment"]["assessment_id"], content_hash(documents["assessment"])),
         input_record("dispositions", documents["dispositions"]["dispositions_id"],
                      content_hash(documents["dispositions"])),
     ]
 
-
-# ---------------------------------------------------------------------------------------------------------------------
-# Schema and page helpers.
-# ---------------------------------------------------------------------------------------------------------------------
 
 def page_examples():
     """Return the fenced json blocks of the contract page, parsed."""
@@ -289,12 +283,17 @@ def example(status):
     return copy.deepcopy(EXAMPLES[status])
 
 
+def flipped(record, key):
+    """Return a value that breaks the status rule for one key: a set value becomes empty, an empty one a filled one."""
+    if record[key] in (None, []):
+        if key == "output":
+            return {"kind": OUTPUT_KIND[record["operation"]], "id": "9" * 64}
+        return copy.deepcopy(FILLED[key])
+    return [] if key == "problems" else None
+
+
 EXAMPLES = {block["status"]: block for block in page_examples()}
 
-
-# ---------------------------------------------------------------------------------------------------------------------
-# Tests.
-# ---------------------------------------------------------------------------------------------------------------------
 
 class SchemaShapeTests(unittest.TestCase):
     """The run schema is a valid draft 2020-12 schema without unused definitions."""
@@ -327,13 +326,16 @@ class RefusedRecordTests(unittest.TestCase):
     def assert_refused(self, record):
         self.assertFalse(VALIDATOR.is_valid(record))
 
+    def test_each_key_must_match_its_status(self):
+        """Each of the five keys is empty or set as its status says; flipping any one of the 20 breaks the schema."""
+        for status in STATUSES:
+            for key in KEYS_BY_STATUS:
+                with self.subTest(status=status, key=key):
+                    record = example(status)
+                    record[key] = flipped(record, key)
+                    self.assert_refused(record)
+
     def test_gate_on_a_run_that_is_not_a_completed_evaluation(self):
-        requested = example("requested")
-        requested["gate"] = "fail"
-        self.assert_refused(requested)
-        refused = example("refused")
-        refused["gate"] = "pass"
-        self.assert_refused(refused)
         worksheet = example("completed")
         worksheet["operation"] = "worksheet"
         worksheet["inputs"] = worksheet["inputs"][:1]
@@ -342,26 +344,6 @@ class RefusedRecordTests(unittest.TestCase):
         self.assert_refused(worksheet)
         worksheet["gate"] = None
         check(worksheet)
-
-    def test_completed_evaluation_needs_a_gate(self):
-        completed = example("completed")
-        completed["gate"] = None
-        self.assert_refused(completed)
-
-    def test_completed_run_without_output(self):
-        completed = example("completed")
-        completed["output"] = None
-        self.assert_refused(completed)
-
-    def test_refused_run_without_problems(self):
-        refused = example("refused")
-        refused["problems"] = []
-        self.assert_refused(refused)
-
-    def test_unavailable_run_without_reason(self):
-        unavailable = example("unavailable")
-        unavailable["reason"] = None
-        self.assert_refused(unavailable)
 
     def test_role_that_does_not_belong_to_the_operation(self):
         worksheet = example("unavailable")
@@ -397,11 +379,6 @@ class RefusedRecordTests(unittest.TestCase):
                 mutate(record)
                 self.assert_refused(record)
 
-    def test_requested_run_with_a_finish_time(self):
-        requested = example("requested")
-        requested["finished_at"] = "2026-06-03T10:05:02Z"
-        self.assert_refused(requested)
-
 
 class WhoDidItTests(unittest.TestCase):
     """The "Who did it" table names fields that exist, and it lists every identity field of the schemas."""
@@ -410,19 +387,31 @@ class WhoDidItTests(unittest.TestCase):
         rows = who_did_it_rows()
         self.assertGreaterEqual(sum(len(fields) for _, fields in rows), 9)
         for document, fields in rows:
-            file_name, prefix = DOCUMENT_SCHEMAS[document]
-            schema = load_json(CATALOG_DIR / file_name)
+            schema = load_json(CATALOG_DIR / DOCUMENT_SCHEMAS[document])
             for field in fields:
                 with self.subTest(document=document, field=field):
-                    self.assertTrue(has_field(schema, prefix + field))
+                    self.assertTrue(has_field(schema, field))
 
-    def test_every_by_property_of_the_evaluation_schemas_is_in_the_table(self):
+    def test_every_by_property_is_listed_for_its_own_document(self):
+        """A document's identity fields are checked against the rows that name that document's schema."""
+        listed_by_file = {}
+        for document, fields in who_did_it_rows():
+            file_name = DOCUMENT_SCHEMAS[document]
+            listed_by_file.setdefault(file_name, set()).update(path.rsplit(".", 1)[-1] for path in fields)
+        for file_name, listed in sorted(listed_by_file.items()):
+            for name in sorted(property_names(load_json(CATALOG_DIR / file_name))):
+                if name.endswith("_by"):
+                    with self.subTest(schema=file_name, name=name):
+                        self.assertIn(name, listed)
+
+    def test_every_by_property_of_the_snapshot_and_report_is_listed_somewhere(self):
+        """The snapshot and the report copy identity fields of the documents, so the table lists the names only."""
         listed = {path.rsplit(".", 1)[-1] for _, fields in who_did_it_rows() for path in fields}
-        for path in sorted(CATALOG_DIR.glob("evaluation-*.schema.json")):
-            for name in sorted(property_names(load_json(path))):
-                if not name.endswith("_by") or (path.name == SNAPSHOT_TABLE and name == "selected_by"):
+        for file_name in (SNAPSHOT_TABLE, "evaluation-report.schema.json"):
+            for name in sorted(property_names(load_json(CATALOG_DIR / file_name))):
+                if not name.endswith("_by") or (file_name == SNAPSHOT_TABLE and name == "selected_by"):
                     continue
-                with self.subTest(schema=path.name, name=name):
+                with self.subTest(schema=file_name, name=name):
                     self.assertIn(name, listed)
 
 
@@ -435,7 +424,7 @@ class RunRecordTests(unittest.TestCase):
         self.folder = Path(directory.name)
 
     def resolve(self, documents, folder=None, **options):
-        """Resolve the documents and return (record, snapshot path, snapshot)."""
+        """Run resolve as a process. Returns (record, snapshot path, input paths)."""
         folder = folder or self.folder
         paths = write_fixture(folder, documents)
         output = folder / "snapshot.json"
@@ -491,29 +480,43 @@ class RunRecordTests(unittest.TestCase):
         record = self.evaluate(load(MONOLITH), self.folder / "review")
         self.assertEqual((record["status"], record["gate"]), ("completed", "needs_review"))
 
-    def test_scope_that_weakens_a_mandatory_rule_is_refused(self):
+    def test_scope_that_weakens_a_mandatory_rule_is_refused_with_the_same_problems(self):
         documents = load(MONOLITH)
         documents["scoped"]["rules"].append({"ref": "core-architecture-knowledge/RULE-022",
                                              "enforcement": "advisory", "human_review": False,
                                              "severity": "low", "rationale": "Test weakening"})
+        with self.assertRaises(review_profile.ResolutionError) as caught:
+            review_profile.resolve(documents["organization"], documents["request"], documents["catalogs"],
+                                   scoped=documents["scoped"], exceptions=documents["exceptions"])
         record, _, _ = self.resolve(documents)
         self.assertEqual(record["status"], "refused")
         self.assertIsNone(record["output"])
-        self.assertTrue(any("cannot be made advisory" in problem for problem in record["problems"]))
+        self.assertEqual(record["problems"], caught.exception.problems)
+        self.assertIn("RULE-022 cannot be made advisory", record["problems"][0])
 
-    def test_unreadable_input_is_refused_with_the_error_text(self):
+    def test_unreadable_input_is_refused_with_its_error_text(self):
+        """The error text names the bad file, which has a non-ASCII name, and carries no ERROR: prefix."""
         documents = load(MONOLITH)
         paths = write_fixture(self.folder, documents)
-        paths["organization"].write_bytes(b"{ not json")
-        record = run_operation("resolve", resolve_args(paths), self.folder / "snapshot.json",
-                               resolve_inputs(documents))
+        bad_name = self.folder / "organização-ü.json"
+        bad_name.write_bytes(b"{ not json")
+        args = resolve_args(paths)
+        args[args.index("--organization") + 1] = str(bad_name)
+        record = run_operation("resolve", args, self.folder / "snapshot.json", resolve_inputs(documents))
         self.assertEqual(record["status"], "refused")
         self.assertEqual(len(record["problems"]), 1)
+        self.assertFalse(record["problems"][0].startswith("ERROR:"))
+        self.assertIn("organização-ü.json", record["problems"][0])
 
     def test_missing_dependency_is_unavailable(self):
         record, _, _ = self.resolve(load(MONOLITH), interpreter=(sys.executable, "-S"))
         self.assertEqual(record["status"], "unavailable")
         self.assertIsNotNone(record["reason"])
+
+    def test_program_that_cannot_be_started_is_unavailable(self):
+        record, _, _ = self.resolve(load(MONOLITH), interpreter=("no-such-program-for-the-contract-test",))
+        self.assertEqual(record["status"], "unavailable")
+        self.assertTrue(record["reason"].startswith("The program could not be started"))
 
     def test_wrong_call_is_unavailable(self):
         snapshot_input_only = [input_record("snapshot", "payments review 001", "1" * 64)]

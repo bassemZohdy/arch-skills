@@ -93,6 +93,12 @@ def _supersedes(text):
     return ADR_ID.findall(match.group(1)) if match else []
 
 
+def _successor_of(text):
+    """Return the ADR id that a decision record's status says supersedes it, or None."""
+    match = SUPERSEDED_BY.search(_status(text))
+    return match.group(1) if match else None
+
+
 def decision_problems(before, after):
     """Return the problems with the decision records of a later submission, compared with an earlier one.
 
@@ -117,13 +123,15 @@ def decision_problems(before, after):
             continue
         if STATUS_LINE.sub("", text) != STATUS_LINE.sub("", new[identifier]):
             problems.append(f"{identifier} was changed beyond its status line")
-        successor = SUPERSEDED_BY.search(_status(new[identifier]))
-        if successor and identifier not in _supersedes(new.get(successor.group(1), "")):
-            problems.append(f"{identifier} names {successor.group(1)} as its successor, which does not supersede it")
+        successor = _successor_of(new[identifier])
+        if successor and identifier not in _supersedes(new.get(successor, "")):
+            problems.append(f"{identifier} names {successor} as its successor, which does not supersede it")
     for identifier, text in sorted(new.items()):
         for predecessor in _supersedes(text):
             if predecessor not in old:
                 problems.append(f"{identifier} supersedes {predecessor}, which is not in the earlier submission")
+            elif _successor_of(new.get(predecessor, "")) != identifier:
+                problems.append(f"{predecessor} does not name {identifier} as its successor")
     return problems
 
 
@@ -322,6 +330,20 @@ class DecisionRecordTest(LifecycleTest):
     def test_accepted_records_are_superseded_not_rewritten(self):
         """Between the two submissions, the accepted record changed only its status and the new record supersedes it."""
         self.assertEqual(decision_problems(self.first["files"], self.second["files"]), [])
+        old, new = _records(self.first["files"]), _records(self.second["files"])
+        self.assertEqual(_supersedes(new["ADR-0003"]), ["ADR-0002"])
+        self.assertEqual(_successor_of(new["ADR-0002"]), "ADR-0003")
+        self.assertEqual(_status(old["ADR-0002"]), "Accepted on 2026-04-21 by the lead architect")
+        self.assertEqual(_status(new["ADR-0002"]),
+                         "Superseded by ADR-0003 on 2026-06-10. Accepted on 2026-04-21 by the lead architect")
+
+    def test_helper_notices_a_supersession_that_the_old_record_does_not_name(self):
+        """The helper reports a new record that supersedes an old one whose status still says Accepted."""
+        after = dict(self.second["files"])
+        key = next(path for path in after if path.endswith("ADR-0002-billing-does-not-call-orders.md"))
+        after[key] = self.first["files"][key]
+        self.assertIn("ADR-0002 does not name ADR-0003 as its successor",
+                      decision_problems(self.first["files"], after))
 
     def test_helper_notices_an_edited_reasoning(self):
         """The helper reports a record of the earlier submission whose reasoning was edited."""
@@ -364,7 +386,7 @@ class EveryRuleAgainTest(LifecycleTest):
     """Check that the rules the links do not reach are still assessed again when they cite a changed file."""
 
     def test_rule_008_cites_a_changed_file_that_the_links_miss(self):
-        """RULE-008 cites a file that changed and is not reached by the impact, so the impact list alone would miss it."""
+        """RULE-008 cites a changed file that the links do not reach, so the impact list alone would miss it."""
         changed = changed_files(self.first["files"], self.second["files"])
         self.assertIn("checks/openapi-edition.json", changed)
         reached = {i for i in workflow.plan_change(self.change["changed_ids"],
@@ -387,7 +409,7 @@ class NothingCarriedOverTest(LifecycleTest):
                         caught.exception.problems)
 
     def test_first_dispositions_are_not_applied_and_the_reviews_reopen(self):
-        """With the second assessment and the first dispositions, both are listed as not applied and the reviews are open."""
+        """With the second assessment and the first dispositions, both are not applied and the reviews reopen."""
         report = evaluate(self.second_snapshot, self.second["assessment"], self.second["files"],
                           self.first["dispositions"])
         self.assertEqual(sorted(item["id"] for item in report["dispositions_not_applied"]), ["DSP-001", "DSP-002"])
@@ -407,7 +429,7 @@ class NoCopyTest(unittest.TestCase):
     """Check that no core catalog rule is copied into the skills, the framework or the review workflow."""
 
     def test_no_core_rule_statement_appears_word_for_word_in_a_document(self):
-        """No statement of a core catalog rule appears in a Markdown file under skills/ or framework/, or in the workflow."""
+        """No core catalog rule statement appears in a Markdown file under skills/ or framework/, or in the workflow."""
         statements = [(rule["id"], _normalized(rule["statement"])) for rule in load_json(CORE_CATALOG)["rules"]]
         self.assertTrue(statements)
         paths = [path for source in RULE_SOURCES for path in sorted(source.rglob("*.md"))] + [COMMAND_DOCS[0]]

@@ -5,7 +5,7 @@
     "request_id": "fixture-order-desk-authoring",
     "status": "illustrative",
     "scope_id": "order-desk",
-    "submission": { "submission_id": "fixture-order-desk", "baseline_revision": "r1, requirements only" },
+    "submission": { "submission_id": "fixture-order-desk", "baseline_revision": "confirmed requirements, before the design" },
     "as_of": "2026-02-02T09:00:00Z",
     "determinations": [
       { "ref": "core-architecture-knowledge/RULE-024", "condition": "A recovery time objective or a recovery point objective is declared", "value": "true", "rationale": "REQ-007 declares both", "evidence": ["requirements.md#After the loss of the main site"], "decided_by": "fixture-lead" },
