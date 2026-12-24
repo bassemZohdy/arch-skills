@@ -8,9 +8,9 @@ Usage:
   python scripts/review_profile.py hash --approval FILE
 
 Exit 0 on success, 1 on a refusal or an unreadable input, 2 on a usage error. A refusal writes no file.
-Design: docs/evaluation-profile-resolver-design.md. Checks run in layers (documents, pins and references,
-combination, determinations, exceptions); a layer reports every problem it finds, and a failing layer
-stops the run before a later layer could read malformed input.
+The design is in the source repository: docs/evaluation-profile-resolver-design.md. Checks run in layers
+(documents, pins and references, combination, determinations, exceptions); a layer reports every problem it
+finds, and a failing layer stops the run before a later layer could read malformed input.
 """
 from __future__ import annotations
 

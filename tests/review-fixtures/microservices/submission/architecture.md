@@ -26,11 +26,17 @@ Each service is built, released and scaled on its own. No service reads the data
 | `scan-intake` | `tracking`, partner carriers | Event on channel `scan-recorded` | `api/parcel-events.json` |
 | `tracking` | `customer-messages` | Event on channel `parcel-out-for-delivery` | `api/parcel-events.json` |
 
+`customer-messages` also calls the external text message gateway over HTTP and waits for the answer. The provider of the
+gateway owns that contract.
+
 ## Retries
 
 - Depot scanner to `scan-intake`: the scanner is the only retry owner and stops after five attempts. The scan id makes a
   repeated scan harmless.
-- Customer or partner to `tracking`: only the caller may repeat a lookup. The gateway and the service never do.
+- Customer or partner to `tracking`: only the caller may repeat a lookup, at most three times. The platform and the service
+  never do.
+- `scan-recorded` to `tracking` and the partner carriers: the broker is the only retry owner. After five deliveries it
+  sets the event aside and alerts the team of the receiver.
 - `customer-messages` to the text message gateway: the client library repeats a failed call up to three times. When all
   three fail, the event stays on the channel and the broker delivers it again. The number of deliveries is not limited.
 

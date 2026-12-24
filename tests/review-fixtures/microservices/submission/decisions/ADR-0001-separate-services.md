@@ -23,5 +23,5 @@ Option 2.
 
 ## Consequences
 
-- A lookup can miss a scan that is a few seconds old.
+- A lookup can miss a new scan for a short time. The architecture limits that time to 60 seconds.
 - Each team operates its own service and is on call for it.

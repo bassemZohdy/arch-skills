@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import copy
 import io
 import re
 import shlex
@@ -27,6 +28,7 @@ import review_profile  # noqa: E402
 from dap import workflow  # noqa: E402
 from review_catalog import load_json  # noqa: E402
 from review_design import ReviewError, evaluate  # noqa: E402
+import review_fixture  # noqa: E402
 from review_fixture import (  # noqa: E402
     FIXTURES, ORDER_DESK, accepted, approve, entry_of, load, load_create, load_update, outcomes, reasons, review,
     short, snapshot_of,
@@ -380,6 +382,55 @@ class ImpactTest(LifecycleTest):
         self.assertEqual(reached, sorted(self.change["expected_affected_rules"]))
         for identifier in self.change["expected_unaffected_rules"]:
             self.assertNotIn(identifier, reached)
+
+    def test_links_do_not_lead_to_the_rule_whose_answer_changed(self):
+        """The changed answer's rule is not reached by the links, though the second assessment has a result for it."""
+        reached = set(self.plan()["affected_ids"])
+        assessed = {short(entry["ref"]) for entry in self.second["assessment"]["rules"]}
+        for identifier in self.change["expected_changed_answers"]:
+            with self.subTest(identifier=identifier):
+                self.assertIn(identifier, assessed)
+                self.assertNotIn(identifier, reached)
+
+
+class ApplicabilityChangeTest(LifecycleTest):
+    """Check which applicability answers the change alters, between the first and the second snapshot."""
+
+    def test_only_the_expected_answers_change_applicability(self):
+        """The rules whose applicability differs between the two snapshots are the expected changed answers."""
+        first = {short(r["ref"]): r["applicability"] for r in self.first_snapshot["rules"]}
+        second = {short(r["ref"]): r["applicability"] for r in self.second_snapshot["rules"]}
+        changed = sorted(identifier for identifier in first if first[identifier] != second.get(identifier))
+        self.assertEqual(changed, sorted(self.change["expected_changed_answers"]))
+
+    def test_changed_answer_goes_from_not_applicable_to_applicable(self):
+        """Each expected changed rule is not applicable in the first snapshot and applicable in the second."""
+        first = {short(r["ref"]): r["applicability"] for r in self.first_snapshot["rules"]}
+        second = {short(r["ref"]): r["applicability"] for r in self.second_snapshot["rules"]}
+        for identifier in self.change["expected_changed_answers"]:
+            with self.subTest(identifier=identifier):
+                self.assertEqual(first[identifier], "not_applicable")
+                self.assertEqual(second[identifier], "applicable")
+
+
+class DeterminationOverlayTest(unittest.TestCase):
+    """Check that the update's determinations are laid over the first request's, and that a typo is refused."""
+
+    def test_unknown_update_answer_is_refused(self):
+        """An update answer whose condition matches no earlier answer makes load_update refuse, and no file changes."""
+        original = review_fixture.load_json
+
+        def with_typo(path, *args, **kwargs):
+            data = original(path, *args, **kwargs)
+            if Path(path).parent.name == "update":
+                data = copy.deepcopy(data)
+                data["request"]["determinations"][0]["condition"] = "A condition that no earlier answer has"
+            return data
+
+        with mock.patch.object(review_fixture, "load_json", side_effect=with_typo):
+            with self.assertRaises(ValueError) as caught:
+                review_fixture.load_update()
+        self.assertIn("matches no earlier answer", str(caught.exception))
 
 
 class EveryRuleAgainTest(LifecycleTest):

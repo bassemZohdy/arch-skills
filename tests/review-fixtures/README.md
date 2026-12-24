@@ -20,6 +20,8 @@ The order desk also has a history, for testing that authors, reviewers and later
 
 - `create/review.json` is the request at the start of the design, when only `requirements.md` exists.
 - `update/` is a change after the first review: `submission/` holds only the new and changed files, and `review.json` the
-  change, its trace links and the complete second assessment. Its request takes over the answers of the first one.
+  change, its trace links and the complete second assessment. Its request takes over the answers of the first one, except
+  for those that it gives itself. The change makes one rule applicable that did not apply before, and the trace links do
+  not lead to that rule.
 
 Tests set the profiles to `approved` in memory where they need a gate result of `pass`.

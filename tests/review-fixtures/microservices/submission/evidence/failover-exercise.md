@@ -6,8 +6,9 @@ Part of a synthetic test fixture. It describes no real company, person or system
 - Revision: parcel-tracking r12
 - Environment: acceptance, both sites
 
-Site North was disconnected. Site South accepted scans again after 9 minutes and had lost the scans of 20 seconds. The
-objectives are 30 minutes and 1 minute (REQ-006).
+Site North was disconnected. Site South kept serving its own depots. The scans of the depots that use site North were
+accepted there after 9 minutes, and the scans of 20 seconds were lost. The objectives are 30 minutes and 1 minute
+(REQ-006).
 
 | Part | Result |
 | --- | --- |

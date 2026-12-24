@@ -95,7 +95,9 @@ def load_update():
 
     The files are the base submission with the files of update/submission laid over them, so a file that the change
     does not touch keeps its bytes. The request is the base request with the keys of the update's request replaced,
-    so the determinations are taken over. The assessment, dispositions and expected come from update/review.json.
+    except its determinations: those are overlaid on the base determinations (see _overlay_determinations), so the
+    answers that the update does not give are taken over unchanged. The assessment, dispositions and expected come
+    from update/review.json.
 
     Returns:
         A dict like load(), with the change block of update/review.json under the key change. Its hashes are stamped.
@@ -104,7 +106,11 @@ def load_update():
     base = load_json(folder / "review.json")
     update = load_json(folder / "update" / "review.json")
     request = copy.deepcopy(base["request"])
-    request.update(copy.deepcopy(update["request"]))
+    update_request = copy.deepcopy(update["request"])
+    overlay = update_request.pop("determinations", None)
+    request.update(update_request)
+    if overlay is not None:
+        request["determinations"] = _overlay_determinations(request["determinations"], overlay)
     files = {**_submission(ORDER_DESK), **review_design.read_submission(folder / "update" / "submission")}
     documents = dict(
         _shared(ORDER_DESK, base),
@@ -116,6 +122,34 @@ def load_update():
         change=update["change"],
     )
     return stamp(documents)
+
+
+def _overlay_determinations(earlier, update):
+    """Return the earlier determinations with the update's answers laid over them.
+
+    An update answer replaces the earlier answer that has the same ref and condition, in the same place of the list.
+    The earlier answers that the update does not give are kept as they are. An update answer that matches no earlier
+    answer is refused, because in these fixtures that can only be a typing mistake in the condition or the ref.
+
+    Args:
+        earlier: The determinations of the first request, as a list of dicts with ref and condition keys.
+        update: The determinations of the update's request, in the same form.
+
+    Returns:
+        A new list of determinations.
+
+    Raises:
+        ValueError: When an update answer has no earlier answer with the same ref and condition.
+    """
+    merged = copy.deepcopy(earlier)
+    for answer in update:
+        matches = [index for index, item in enumerate(merged)
+                   if item["ref"] == answer["ref"] and item["condition"] == answer["condition"]]
+        if not matches:
+            raise ValueError(f"update answer for {answer['ref']} with condition {answer['condition']!r} matches no "
+                             "earlier answer; check the ref and the condition text")
+        merged[matches[0]] = copy.deepcopy(answer)
+    return merged
 
 
 def stamp(documents):

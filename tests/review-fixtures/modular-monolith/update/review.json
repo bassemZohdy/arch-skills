@@ -14,12 +14,16 @@
       { "from": "ADR-0002", "to": "DES-003" }
     ],
     "expected_affected_rules": ["RULE-006", "RULE-012", "RULE-018", "RULE-022"],
-    "expected_unaffected_rules": ["RULE-008", "RULE-024", "RULE-026"]
+    "expected_unaffected_rules": ["RULE-008", "RULE-024", "RULE-026"],
+    "expected_changed_answers": ["RULE-029"]
   },
   "request": {
     "request_id": "fixture-order-desk-review-r8",
     "submission": { "submission_id": "fixture-order-desk", "baseline_revision": "r8" },
-    "as_of": "2026-06-12T10:00:00Z"
+    "as_of": "2026-06-12T10:00:00Z",
+    "determinations": [
+      { "ref": "core-architecture-knowledge/RULE-029", "condition": "The design uses at least one cache layer or materialized copy of data", "value": "true", "rationale": "Since r8 the address on an unpaid invoice is a copy of the customer's address", "evidence": ["architecture.md#The only copy of data is the delivery address on an unpaid invoice."], "decided_by": "fixture-lead" }
+    ]
   },
   "assessment": {
     "assessment_id": "fixture-order-desk-assessment-r8",
@@ -32,7 +36,8 @@
       { "ref": "core-architecture-knowledge/RULE-018", "result": "pass", "rationale": "All views were compared again for r8, including the new runtime view, and no contradiction was found.", "evidence": ["architecture.md#View comparison"], "affected": ["DES-001", "DES-002", "DES-003"] },
       { "ref": "core-architecture-knowledge/RULE-022", "result": "pass", "rationale": "The scanner app is still the only retry owner at the only external boundary. The new call stays inside one process.", "evidence": ["architecture.md#Interfaces"], "affected": ["DES-001"] },
       { "ref": "core-architecture-knowledge/RULE-024", "result": "pass", "rationale": "The exercises for r7 met both objectives and included all four parts. The deployment did not change in r8.", "evidence": ["evidence/restore-exercise.md#Restore", "evidence/restore-exercise.md#Failover", "evidence/restore-exercise.md#Included in both exercises", "architecture.md#Deployment view"] },
-      { "ref": "core-architecture-knowledge/RULE-026", "result": "fail", "rationale": "REQ-006 still names no metric, no threshold and no workload.", "evidence": ["requirements.md#Searching old orders must be fast."], "affected": ["REQ-006"], "recommendation": "Give REQ-006 a metric, a workload and a threshold that follows from what clerks need." }
+      { "ref": "core-architecture-knowledge/RULE-026", "result": "fail", "rationale": "REQ-006 still names no metric, no threshold and no workload.", "evidence": ["requirements.md#Searching old orders must be fast."], "affected": ["REQ-006"], "recommendation": "Give REQ-006 a metric, a workload and a threshold that follows from what clerks need." },
+      { "ref": "core-architecture-knowledge/RULE-029", "result": "pass", "rationale": "The address on an unpaid invoice is the only copy. It changes in the same transaction as the original, and the architecture says that nobody sees an old one.", "evidence": ["architecture.md#Runtime view: changing a delivery address"], "affected": ["DES-001", "DES-003"] }
     ],
     "decision_areas": [
       { "ref": "core-architecture-knowledge/AREA-001", "observed": "OPT-002", "rationale": "Still one deployable application with three modules whose interfaces the build enforces.", "evidence": ["architecture.md#Module view", "decisions/ADR-0001-modular-monolith.md#Decision"] },
@@ -47,7 +52,7 @@
   "expected": {
     "outcomes": {
       "RULE-006": "pass", "RULE-008": "pass", "RULE-009": "not_applicable", "RULE-012": "pass", "RULE-018": "pass", "RULE-022": "pass",
-      "RULE-024": "pass", "RULE-026": "fail", "RULE-029": "not_applicable", "AREA-001": "pass", "AREA-003": "pass", "AREA-005": "pass"
+      "RULE-024": "pass", "RULE-026": "fail", "RULE-029": "pass", "AREA-001": "pass", "AREA-003": "pass", "AREA-005": "pass"
     },
     "accepted": [],
     "gate_when_approved": "pass",

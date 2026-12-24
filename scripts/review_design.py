@@ -7,7 +7,8 @@ Usage:
   python scripts/review_design.py verify REPORT
 
 Exit codes: 0 pass (and success of the other commands), 1 refused or unreadable, 2 usage error, 3 fail,
-4 needs_review. A refusal writes no file. Design: docs/design-review-executor-design.md.
+4 needs_review. A refusal writes no file. The design is in the source repository:
+docs/design-review-executor-design.md.
 The script judges no rule. It checks that evidence exists in the submitted files, that every result belongs to
 this submission and this rule wording, and it computes the outcome and the gate the same way every time.
 """

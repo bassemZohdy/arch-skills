@@ -20,5 +20,6 @@ Option 2. The channels and messages are described with AsyncAPI in `api/parcel-e
 
 ## Consequences
 
-- Receivers must handle an event that is delivered more than once.
+- Receivers must handle an event that is delivered more than once. `customer-messages` looks in its message log before it
+  sends, so a repeated event leads to no second text message.
 - The broker becomes a dependency of every service.

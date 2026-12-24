@@ -19,7 +19,7 @@ other modules may use nothing else. The build fails when a module imports anothe
 | DES-003 | `billing` | Invoices and the nightly payment file | Schema `billing` | Nothing |
 
 The three schemas are in one PostgreSQL database. A module reads the data of another module through its interface and
-never through its tables. There is no cache and no materialized copy of data.
+never through its tables. There is no cache. The only copy of data is the delivery address on an unpaid invoice.
 
 ## Runtime view: confirming an order
 
@@ -36,6 +36,9 @@ The system neither publishes nor consumes messages.
 2. `orders` calls `billing` in the same process with the new address.
 3. `billing` updates the unpaid invoices of the customer. A paid invoice keeps its address.
 4. One database transaction covers all steps.
+
+The address on an unpaid invoice is a copy of the customer's address. Because both change in one transaction, nobody
+sees an old address on an unpaid invoice.
 
 ## Interfaces
 
