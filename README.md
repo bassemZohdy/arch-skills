@@ -90,7 +90,9 @@ requirements convergence and lifecycle coordination.
 [Architecture review profile model](docs/architecture-review-model.md) is a
 proposal. Its [review catalog, profile resolver and design-review executor](review-catalog/README.md)
 exist as repository tools. The executor turns an assessor's results into a gate and judges no
-rule itself. No skill uses any of them yet.
+rule itself. The full plugin bundles them, and
+`arch-review`, `arch-orchestrator`, `arch-fitness` and `arch-governance` use them when an
+organization provides a profile.
 
 ## DAP contracts and validation
 

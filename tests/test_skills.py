@@ -10,6 +10,13 @@ from check_links import prose
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTMATTER = re.compile(r"\A---\r?\n(.*?)\r?\n---(?:\r?\n|$)", re.S)
+# Pointers to these resources resolve from the shared root (repository or package root), not the skill folder.
+SHARED_PREFIXES = ("framework/", "scripts/dap", "review-catalog/", "scripts/review_")
+
+
+def is_shared(relative):
+    """Return True when a resource pointer names a shared resource rather than one of the skill's own."""
+    return relative.startswith(SHARED_PREFIXES)
 
 
 def discover_skills(skills_dir):
@@ -19,8 +26,8 @@ def discover_skills(skills_dir):
 
 def resource_paths(content):
     values = re.findall(r"\]\(([^)]+)\)", content)
-    values += re.findall(r"`((?:references|assets|framework|scripts)/[^`\n]+)`", content)
-    values += re.findall(r"\b(scripts/dap[_a-z/]+\.py)\b", content)
+    values += re.findall(r"`((?:references|assets|framework|scripts|review-catalog)/[^`\n]+)`", content)
+    values += re.findall(r"\b((?:scripts/dap|scripts/review_)[_a-z/]+\.py)\b", content)
     return sorted({v.split("#", 1)[0] for v in values if not v.startswith(("http:", "https:", "#", "mailto:"))
                    and v and not any(c in v for c in "<>{}*")})
 
@@ -74,7 +81,7 @@ def validate_skill(directory, shared_root=None):
         content = path.read_text(encoding="utf-8")
         content = prose(content)
         for relative in resource_paths(content):
-            base = shared_root if relative.startswith("framework/") or relative.startswith("scripts/dap") else directory
+            base = shared_root if is_shared(relative) else directory
             candidate = base / relative
             if not candidate.exists() and not (path.parent / relative).exists():
                 errors.append(f"{path.relative_to(directory)}: missing resource {relative}")

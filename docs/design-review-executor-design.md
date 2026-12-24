@@ -1,8 +1,8 @@
 # Design-review executor: design
 
 **Status:** Proposed on 2026-12-24 and built in `scripts/review_design.py` so that it can be tried. The
-repository owner has not approved the [decisions](#decisions-to-confirm) yet. It is not packaged and no skill
-uses it. [Usage](../review-catalog/README.md#design-reviews). It details the "Design-review executor" task in
+repository owner has not approved the [decisions](#decisions-to-confirm) yet. The full plugin bundles it since
+version 0.4.0, and `arch-review` uses it when a profile is provided. [Usage](../review-catalog/README.md#design-reviews). It details the "Design-review executor" task in
 [TODO.md](../TODO.md) and builds on the approved [profile resolver](evaluation-profile-resolver-design.md),
 [ADR-0001](adr/0001-reusable-architecture-knowledge.md) (proposed) and the
 [review model](architecture-review-model.md) (proposal).
@@ -198,7 +198,8 @@ The exit code of `evaluate` follows the gate, so a script cannot mistake a block
 
 `worksheet` writes an assessment to fill in, with an entry and the right hash for every rule that needs a result.
 
-It stays outside `framework/` and is not packaged. The DAP schema 2.0.0 and rubric 1.0.0 do not change.
+It stays outside `framework/`, and the script-free edition of the plugin does not contain it
+([packaging](../review-catalog/README.md#packaging)). The DAP schema 2.0.0 and rubric 1.0.0 do not change.
 
 ### Checks that decide whether it works
 
@@ -212,5 +213,5 @@ It stays outside `framework/` and is not packaged. The DAP schema 2.0.0 and rubr
 5. **Each row of "What survives a change"** has a test.
 6. **Every refusal** has a test, and none leaves a file behind.
 7. **Same inputs, same report,** and `verify` catches any changed field.
-8. **Boundaries hold:** nothing here has status `approved`, the DAP contracts are unchanged, and the build
-   scripts do not package the new files.
+8. **Boundaries hold:** nothing here has status `approved`, the DAP contracts are unchanged, and the
+   script-free edition contains none of the new files.

@@ -31,7 +31,7 @@ import build_packages  # noqa: E402
 ROOT = build_packages.ROOT
 PLUGINS = ROOT / "plugins"
 DIRECTORY = ROOT / "directory" / "claude"  # the Claude plugin directory edition (the listing at claude.ai)
-PLUGIN_VERSION = "0.3.2"  # bump on every change to a generated plugin; Codex caches installs by it
+PLUGIN_VERSION = "0.4.0"  # bump on every change to a generated plugin; Codex caches installs by it
 # The directory edition has its own version. The Claude plugin directory refuses any text change to a
 # live plugin automatically (a version bump alone counts), so bump this only when that edition's content
 # really changes, and expect an appeal. Rebuilding the full plugin must not move it.
@@ -114,12 +114,49 @@ def manifest(name, description, codex, links=True, listing=False, version=PLUGIN
     return json.dumps(data, indent=2) + "\n"
 
 
+PASSAGE_START = "<!-- needs-scripts:start -->"
+PASSAGE_END = "<!-- needs-scripts:end -->"
 TEMPLATE_SUFFIXES = (".mmd", ".puml", ".drawio")
 TEMPLATE_REFERENCE = re.compile(rb"(-templates/[\w.-]+?\.(?:mmd|puml|drawio))(?!\.txt)")
 
 
+def remove_passages(path: Path) -> None:
+    """Remove each needs-scripts passage with its two marker lines and the blank line after it.
+
+    Raises:
+        ValueError: When a start has no end, an end has no start, or a passage is nested. The message names the file.
+    """
+    lines = path.read_bytes().decode("utf-8").splitlines(keepends=True)
+    kept, open_at, after_end = [], None, False
+    for number, line in enumerate(lines, 1):
+        marker = line.strip()
+        if marker == PASSAGE_START:
+            if open_at is not None:
+                raise ValueError(f"{path}: nested {PASSAGE_START} at line {number}")
+            open_at, after_end = number, False
+        elif marker == PASSAGE_END:
+            if open_at is None:
+                raise ValueError(f"{path}: {PASSAGE_END} at line {number} has no start")
+            open_at, after_end = None, True
+        elif open_at is None and after_end and not marker:
+            after_end = False  # the blank line that followed the passage
+        elif open_at is None:
+            after_end = False
+            kept.append(line)
+    if open_at is not None:
+        raise ValueError(f"{path}: {PASSAGE_START} at line {open_at} has no end")
+    updated = "".join(kept).encode("utf-8")
+    if updated != path.read_bytes():
+        path.write_bytes(updated)
+
+
 def strip_scripts(package: Path) -> None:
-    """Remove executable helpers, annotate SKILL.md and rewrite the package manifest to match."""
+    """Remove executable helpers and the review catalog, annotate SKILL.md and rewrite the package manifest to match."""
+    for path in sorted(package.rglob("*.md")):
+        remove_passages(path)  # before the notice is appended, so the text returns to its pre-passage form
+    catalog = package / build_packages.REVIEW_CATALOG
+    if catalog.exists():
+        shutil.rmtree(catalog)
     for path in sorted(package.rglob("*"), reverse=True):
         if path.is_file() and (path.suffix == ".py" or path.name == "requirements.txt"):
             path.unlink()
@@ -277,10 +314,17 @@ def main() -> int:
         return 0 if all(results) else 1
     for name in EDITIONS:
         plugin_dir = out_dir(name)
-        if plugin_dir.exists():
-            shutil.rmtree(plugin_dir)  # generated output only; never touches sources
-        plugin_dir.parent.mkdir(parents=True, exist_ok=True)
-        generate(plugin_dir, name)
+        with tempfile.TemporaryDirectory() as tmp:
+            fresh = Path(tmp) / name
+            try:
+                generate(fresh, name)  # a refused build leaves the committed plugin untouched
+            except ValueError as exc:
+                print(f"plugin build refused: {exc}", file=sys.stderr)
+                return 2
+            if plugin_dir.exists():
+                shutil.rmtree(plugin_dir)  # generated output only; never touches sources
+            plugin_dir.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(fresh, plugin_dir)
         print(f"wrote {plugin_dir.relative_to(ROOT)} (version {EDITIONS[name].get('version', PLUGIN_VERSION)})")
     return 0
 

@@ -1,0 +1,151 @@
+{
+  "schema_version": "1.0.0",
+  "checks_id": "core-checks",
+  "checks_version": "0.1.0",
+  "status": "proposed",
+  "title": "Checks for the automatable rules of the core catalog",
+  "description": "What an automated check can look at for each automatable rule of the core catalog. It is a plan and holds no results. It is not an approved standard, and a passing check does not replace the assessment of a rule.",
+  "checks": [
+    {
+      "id": "CHK-001",
+      "rule": "core-architecture-knowledge/RULE-002",
+      "target_hash": "ff6901d05cbd56d5ef623493460b940d73c7ebf99d4aece494bf56cd05ff29a2",
+      "kind": "document",
+      "looks_at": "The architecture description and the review report",
+      "passes_when": "A product-quality model is named together with its edition",
+      "covers": [
+        "Statement of the quality model and its edition"
+      ]
+    },
+    {
+      "id": "CHK-002",
+      "rule": "core-architecture-knowledge/RULE-004",
+      "target_hash": "bfa5ebae3cb118ac49b21b361739094b27122c1ba4fa68d78b884f24e406ca52",
+      "kind": "document",
+      "looks_at": "The architecture description",
+      "passes_when": "The architecture-description standard is named together with its edition",
+      "covers": [
+        "Edition statement in the architecture description"
+      ]
+    },
+    {
+      "id": "CHK-003",
+      "rule": "core-architecture-knowledge/RULE-005",
+      "target_hash": "fef6bbd258497f148c78f0817adda369e7be734bcc2922eb637a745e41063a2e",
+      "kind": "document",
+      "looks_at": "The security section of the architecture description and the control list it refers to",
+      "passes_when": "The security standard is named together with its edition, and every control identifier in use exists in that edition",
+      "covers": [
+        "Statement naming the security standard and its edition",
+        "Control or criterion identifiers taken from that edition"
+      ],
+      "limits": "It does not tell whether the controls are the right ones for the system."
+    },
+    {
+      "id": "CHK-004",
+      "rule": "core-architecture-knowledge/RULE-008",
+      "target_hash": "c919429d683fd9e36b9d14d8f84c4d86fb59b55ee0b95570174e102b6f13adca",
+      "kind": "static_source",
+      "looks_at": "Every OpenAPI document in the repository",
+      "passes_when": "Each document has an openapi field with the specification edition and an info.version with the API's own release",
+      "covers": [
+        "OpenAPI document that declares its specification edition",
+        "API release version recorded separately from the specification edition"
+      ],
+      "limits": "It sees only the APIs that have a document. An API without one needs a person to notice it."
+    },
+    {
+      "id": "CHK-005",
+      "rule": "core-architecture-knowledge/RULE-009",
+      "target_hash": "a6f2f5bbc71d05bba5977a6a05e7f1704c2eee10bfa1c1cdb972cbd935f608d2",
+      "kind": "static_source",
+      "looks_at": "Every AsyncAPI document in the repository",
+      "passes_when": "Each document has an asyncapi field with the edition, and each of its channels describes at least one message",
+      "covers": [
+        "AsyncAPI document that declares its edition"
+      ],
+      "limits": "It does not know which channels exist in a running system."
+    },
+    {
+      "id": "CHK-006",
+      "rule": "core-architecture-knowledge/RULE-009",
+      "target_hash": "a6f2f5bbc71d05bba5977a6a05e7f1704c2eee10bfa1c1cdb972cbd935f608d2",
+      "kind": "runtime",
+      "looks_at": "The channels of the deployed broker in a named environment, and the AsyncAPI documents of the same revision",
+      "passes_when": "Both lists name the same channels",
+      "covers": [
+        "Channel and message list that matches the deployed brokers"
+      ],
+      "limits": "It compares channel names. Whether real messages match their description needs samples of them."
+    },
+    {
+      "id": "CHK-007",
+      "rule": "core-architecture-knowledge/RULE-010",
+      "target_hash": "e11a51b7da5fc0dfe4357c59f36140573e28233bab1c614c17c78eafce04927a",
+      "kind": "static_source",
+      "looks_at": "The error responses of every operation in the OpenAPI documents",
+      "passes_when": "Each error response has the media type application/problem+json, or the operation is listed as part of a published contract with another documented format",
+      "covers": [
+        "API contract showing the error media type of each operation"
+      ],
+      "limits": "Whether an older contract really justifies another format is for a person to decide."
+    },
+    {
+      "id": "CHK-008",
+      "rule": "core-architecture-knowledge/RULE-013",
+      "target_hash": "d92945f41bb5efd39d0ba9b5252569d972646d61b7f48a4c485cbfde5d8661df",
+      "kind": "static_source",
+      "looks_at": "The characteristics that the architecture description commits to, and the fitness function definitions in the repository",
+      "passes_when": "Each characteristic is named by at least one definition",
+      "covers": [
+        "Fitness function definitions linked to the characteristic"
+      ],
+      "limits": "It does not tell whether a fitness function measures the characteristic well."
+    },
+    {
+      "id": "CHK-009",
+      "rule": "core-architecture-knowledge/RULE-013",
+      "target_hash": "d92945f41bb5efd39d0ba9b5252569d972646d61b7f48a4c485cbfde5d8661df",
+      "kind": "runtime",
+      "looks_at": "The outputs of the fitness function runs for the assessed revision",
+      "passes_when": "Each definition has an output for that revision, and each output names its environment and time",
+      "covers": [
+        "Execution output of the fitness functions for the assessed revision; a plan alone is not evidence of execution"
+      ]
+    },
+    {
+      "id": "CHK-010",
+      "rule": "core-architecture-knowledge/RULE-014",
+      "target_hash": "67c818bd04fdaa0f49d5e49ee3dd8abcda83b08ea76552c41151b29a45a0d19f",
+      "kind": "static_source",
+      "looks_at": "The instrumentation configuration in the repository",
+      "passes_when": "It pins one version of the OpenTelemetry semantic conventions",
+      "covers": [
+        "Statement of the pinned semantic conventions version"
+      ]
+    },
+    {
+      "id": "CHK-011",
+      "rule": "core-architecture-knowledge/RULE-014",
+      "target_hash": "67c818bd04fdaa0f49d5e49ee3dd8abcda83b08ea76552c41151b29a45a0d19f",
+      "kind": "runtime",
+      "looks_at": "A telemetry sample from a named environment",
+      "passes_when": "Every attribute name that belongs to a semantic convention exists in the pinned version",
+      "covers": [
+        "Instrumentation configuration or telemetry sample that uses those names"
+      ],
+      "limits": "A sample shows only the components and requests that it contains."
+    },
+    {
+      "id": "CHK-012",
+      "rule": "core-architecture-knowledge/RULE-036",
+      "target_hash": "940cdc468b3c76e92a0cdde3c72809b5e575bac9f94d8d6a146d7e57f3a3d517",
+      "kind": "document",
+      "looks_at": "The cost section of the architecture description or the cost policy",
+      "passes_when": "The FinOps Framework is named together with its revision",
+      "covers": [
+        "Statement of the framework revision"
+      ]
+    }
+  ]
+}

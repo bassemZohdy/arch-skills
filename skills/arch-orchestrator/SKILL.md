@@ -88,6 +88,19 @@ silently rewrite approved decisions or waive a required human review. Skills
 remain host- and application-neutral; a consuming web application owns profile
 administration, user accounts, storage and orchestration of calls.
 
+<!-- needs-scripts:start -->
+When an evaluation profile is provided, follow the create or update section of
+`review-catalog/workflow.md` in this package. Read the rules from a resolved snapshot
+before choosing between alternatives, and do not copy them. A later review through
+arch-review uses the same profile and catalog.
+
+To change a submission that has no DAP process records, follow the update section
+instead of the workflow steps below that create or evaluate such records. Do not add
+process records, a selection table or a shared context to the submission, and do not
+convert it to arc42. Give the change record, the open questions and the names that the
+handoff needs in your answer.
+<!-- needs-scripts:end -->
+
 ## Discovery specialist routing
 
 Use `arch-interview` to discover a proposed/existing solution architecture

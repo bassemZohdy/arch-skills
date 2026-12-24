@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:arch-skills:rule-checks:schema:1.0.0",
+  "title": "Rule checks, schema 1.0.0 (proposal, not an approved standard)",
+  "description": "A plan of automated checks for the automatable rules of a review catalog. It holds no results: there is deliberately no field for a result, a state or a status of a check. A check that ran leaves its own output file, which this schema does not describe. A check says what it looks at and when it passes, and it never replaces a person's judgment on its rule.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "checks_id", "checks_version", "status", "title", "description", "checks"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "checks_id": { "$ref": "#/$defs/kebabId" },
+    "checks_version": { "$ref": "#/$defs/semver" },
+    "status": {
+      "description": "Maturity of the plan. It never means that a check has run.",
+      "enum": ["illustrative", "proposed", "approved"]
+    },
+    "title": { "$ref": "#/$defs/text" },
+    "description": { "$ref": "#/$defs/text" },
+    "checks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/check" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "kebabId": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "check": {
+      "description": "One planned check of one automatable rule. The target_hash pins the wording of the rule that was read.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "rule", "target_hash", "kind", "looks_at", "passes_when", "covers"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^CHK-[0-9]{3,}$" },
+        "rule": {
+          "description": "A qualified rule: catalog_id/RULE-nnn.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/RULE-[0-9]{3,}$"
+        },
+        "target_hash": { "$ref": "#/$defs/sha256" },
+        "kind": {
+          "description": "document: architecture descriptions, policies and records. static_source: contracts, configuration and code in a repository. runtime: a running system, or the output of a run in a named environment.",
+          "enum": ["document", "static_source", "runtime"]
+        },
+        "looks_at": { "$ref": "#/$defs/text" },
+        "passes_when": { "$ref": "#/$defs/text" },
+        "covers": {
+          "description": "The evidence items of the rule that the output of this check can supply, quoted exactly.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/text" }
+        },
+        "limits": {
+          "description": "What the check cannot tell.",
+          "$ref": "#/$defs/text"
+        }
+      }
+    }
+  }
+}

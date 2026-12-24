@@ -55,6 +55,15 @@ not job titles. Keep profile ownership, approval, exception authority, audit
 history, effective configuration and review identities in the consuming platform.
 Do not make all artifact types mandatory for every architecture.
 
+<!-- needs-scripts:start -->
+Write a draft profile or exception in the format of
+`review-catalog/evaluation-profile.schema.json` or
+`review-catalog/evaluation-exceptions.schema.json` in the outer package root, with the
+status `draft` or `pending`. `review-catalog/catalogs/core.catalog.json` is a proposed
+starting set of rules and not an approved standard. Leave the approval to the person who
+holds that authority.
+<!-- needs-scripts:end -->
+
 ## Structured governance discovery
 
 Use `arch-interview` to elicit proposed governance artifacts, principles,

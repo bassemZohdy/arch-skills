@@ -67,6 +67,17 @@ Do not invent organization-wide prohibitions or claim formal compliance. Keep
 DAP process-readiness findings in `arch-evaluate` rather than combining its
 scoring contract with design-quality gate outcomes.
 
+<!-- needs-scripts:start -->
+When the user provides an evaluation profile, a review request or a snapshot, follow the
+review section of `review-catalog/workflow.md` in the outer package root (the repository
+root in a source checkout). It replaces Steps 1 to 7 and the report template below, unless
+the user also asks for a general design review. The bundled `scripts/review_profile.py`
+and `scripts/review_design.py` determine the rules in force, check that the cited evidence
+exists and compute the gate. Assess each rule yourself and record the result with its
+evidence. Do not state a gate result that `scripts/review_design.py` did not compute, and
+do not write an approval, an applicability answer or a reviewer's confirmation yourself.
+<!-- needs-scripts:end -->
+
 ## Step 1: Understand Context
 
 Gather before reviewing:

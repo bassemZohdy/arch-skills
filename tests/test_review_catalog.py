@@ -29,6 +29,8 @@ SCRIPT_PATH = ROOT / "scripts" / "review_catalog.py"
 CATALOG_PATHS = sorted((ROOT / "review-catalog").glob("**/*.catalog.json"))
 TAXONOMY_PATH = ROOT / "review-catalog" / "taxonomy.md"
 CORE_CATALOG_PATH = ROOT / "review-catalog" / "catalogs" / "core.catalog.json"
+START_MARKER = "<!-- needs-scripts:start -->"
+END_MARKER = "<!-- needs-scripts:end -->"
 URN_PREFIX = "urn:arch-skills:"
 
 ANTI_PATTERN_SOURCE = {
@@ -683,15 +685,23 @@ class DapBoundaryTests(unittest.TestCase):
         rubric = json.loads((ROOT / "framework" / "criteria-catalog.json").read_text(encoding="utf-8"))
         self.assertEqual(rubric["rubric_version"], "1.0.0")
 
-    def test_build_scripts_do_not_package_review_catalog(self):
-        for name in ("build_packages.py", "build_plugin.py"):
-            text = (ROOT / "scripts" / name).read_text(encoding="utf-8")
-            self.assertNotIn("review-catalog", text, name)
-            self.assertNotIn("review_catalog", text, name)
-            self.assertNotIn("review_profile", text, name)
-            self.assertNotIn("review_documents", text, name)
-            self.assertNotIn("review_design", text, name)
-            self.assertNotIn("evaluation-", text, name)
+    def test_committed_script_free_edition_carries_no_review_tools(self):
+        """The plugin directory's listing must not change, so its committed tree has no review tool and no pointer to one."""
+        edition = ROOT / "directory"
+        everything = list(edition.rglob("*"))
+        files = [path for path in everything if path.is_file()]
+        self.assertTrue(files)
+        marker_lines = {START_MARKER, END_MARKER}
+        for path in everything:
+            self.assertNotEqual(path.name, "review-catalog", path)
+            self.assertFalse(re.fullmatch(r"review_\w+\.py", path.name), path)
+        for path in files:
+            data = path.read_bytes()
+            for needle in (b"review-catalog/", b"scripts/review_"):
+                self.assertNotIn(needle, data, f"{path}: {needle!r}")
+            if path.suffix in {".md", ".json", ".yaml", ".txt"}:
+                lines = {line.strip() for line in data.decode("utf-8").splitlines()}
+                self.assertFalse(lines & marker_lines, path)
 
 
 class CommandLineTests(unittest.TestCase):

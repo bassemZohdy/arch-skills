@@ -1,6 +1,6 @@
 # Review catalog (proposal)
 
-**Status:** Proposal, not an approved standard. No skill uses this catalog, the [evaluation profiles](#evaluation-profiles) or the [design reviews](#design-reviews) yet. The example content is illustrative placeholder data with no real legal applicability or approval. The [core catalog](catalogs/core.catalog.json) is a small curated starting set: it is not exhaustive and not normative.
+**Status:** Proposal, not an approved standard. The full plugin bundles the tools since version 0.4.0, and `arch-review`, `arch-orchestrator`, `arch-fitness` and `arch-governance` use them when an organization provides a profile (see [Packaging](#packaging)). The example content is illustrative placeholder data with no real legal applicability or approval. The [core catalog](catalogs/core.catalog.json) is a small curated starting set: it is not exhaustive and not normative.
 
 ## Purpose
 
@@ -10,7 +10,7 @@ A versioned, reusable JSON Schema for architecture knowledge that creation, chan
 
 - `framework/` holds the Deterministic Architecture Process (DAP) contracts: process-completeness rubric 1.0.0 and project schema 2.0.0. They are unchanged by this folder.
 - This catalog holds organization-neutral knowledge: reference sources, criteria, evidence-testable rules and decision areas with options. It does not score processes.
-- The catalog never says how strictly a rule applies. [Evaluation profiles](#evaluation-profiles) do that in separate documents, and [design reviews](#design-reviews) apply them to one submission. No skill is wired to either yet.
+- The catalog never says how strictly a rule applies. [Evaluation profiles](#evaluation-profiles) do that in separate documents, and [design reviews](#design-reviews) apply them to one submission.
 
 ## The five concepts
 
@@ -103,6 +103,7 @@ Tests: `python -m unittest discover -s tests -p "test_review_catalog.py"`. They 
 5. Bump `catalog_version`, run the validator and the tests.
 6. If you changed a rule that is `automatable`, or added one, update its [checks](#checks-for-automatable-rules). A test fails until you do.
 7. Refresh the payments example, which pins this catalog by version and hash (see [below](#refreshing-the-example)). A test fails until you do.
+8. Rebuild the plugin, which contains this catalog (see [Packaging](#packaging)).
 
 ## Evaluation profiles
 
@@ -180,6 +181,10 @@ After a change to the core catalog:
 
 After a change to a file in `examples/payments-submission/`, start by putting the output of `baseline` in `examples/payments.request.json` and `examples/payments.assessment.json`, then continue with step 3. Every `assessment_hash` changes too, so update all dispositions as in step 5.
 
-## Why it lives outside `framework/`
+## Packaging
 
-`scripts/build_packages.py` bundles `framework/` into the packaged plugins, and the Claude plugin directory refuses text changes to the live plugin. Moving this catalog into `framework/` would change that packaged text, so it stays here until a skill consumes it. That move would need a plugin rebuild and a directory-listing decision.
+`scripts/build_packages.py` copies the review scripts, the schemas, the core catalog, the check plan and `workflow.md` into each package whose text names them. This page, the taxonomy and the examples are not copied.
+
+This folder stays outside `framework/`, because the script-free edition for the Claude plugin directory bundles `framework/`, and the text of that live listing must not change. The generator removes the tools and every skill passage between `<!-- needs-scripts:start -->` and `<!-- needs-scripts:end -->` from that edition.
+
+After a change to a packaged file, raise `PLUGIN_VERSION` and run `python scripts/build_plugin.py`.

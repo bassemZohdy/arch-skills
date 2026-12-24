@@ -10,6 +10,9 @@ import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ("arch-orchestrator", "arch-evaluate", "arch-review")
+REVIEW_CATALOG = "review-catalog"
+# A package whose Markdown names one of these gets the review tools at the same relative paths.
+REVIEW_MARKERS = ("review-catalog/", "scripts/review_")
 
 
 def copy_skill(source, destination, module=False):
@@ -28,9 +31,34 @@ def copy_skill(source, destination, module=False):
         shutil.copyfile(path, target)
 
 
+def review_tool_sources():
+    """Return the canonical review tools: the review scripts, the schemas, the core catalog, its checks and the workflow.
+
+    The rest of the review catalog (README, taxonomy, examples, other catalogs) stays out of every package.
+    """
+    catalog = ROOT / REVIEW_CATALOG
+    return (sorted((ROOT / "scripts").glob("review_*.py"))
+            + sorted(catalog.glob("*.schema.json"))
+            + [catalog / "workflow.md", catalog / "catalogs/core.catalog.json", catalog / "checks/core.checks.json"])
+
+
+def names_review_tools(package):
+    """Return True when the Markdown of a package, specialists included, names the review catalog or its scripts."""
+    return any(marker in path.read_text(encoding="utf-8")
+               for path in package.rglob("*.md") for marker in REVIEW_MARKERS)
+
+
+def copy_review_tools(package):
+    """Copy the review tools into a package at the paths the source tree uses."""
+    for source in review_tool_sources():
+        target = package / source.relative_to(ROOT)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+
+
 def build(destination, profile="default", selected=None):
     destination = Path(destination).resolve()
-    source_roots = [ROOT / folder for folder in ('skills', 'framework', 'scripts')]
+    source_roots = [ROOT / folder for folder in ('skills', 'framework', 'scripts', REVIEW_CATALOG)]
     if any(destination.is_relative_to(source.resolve()) for source in source_roots):
         raise ValueError('destination must be outside canonical source directories')
     if destination.exists():
@@ -68,6 +96,9 @@ def build(destination, profile="default", selected=None):
                 catalog[other] = {"instructions": f"references/specialists/{other}/instructions.md",
                                   "resource_root": f"references/specialists/{other}"}
             (package / "package-catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8", newline="\n")
+        # Decided from the package's own files, after the skill and its specialists are in place.
+        if names_review_tools(package):
+            copy_review_tools(package)
         # Deterministic shared contracts are bundled, never resolved from the source checkout.
         shutil.copytree(ROOT / "framework", package / "framework")
         shutil.copytree(ROOT / "scripts/dap", package / "scripts/dap", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))

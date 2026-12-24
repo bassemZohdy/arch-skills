@@ -1,7 +1,7 @@
 # Evaluation profile resolver: design
 
 **Status:** Approved by the repository owner on 2026-12-24, with all six recommendations below, and
-implemented the same day in `scripts/review_profile.py`. It is not packaged and no skill uses it yet.
+implemented the same day in `scripts/review_profile.py`. The full plugin bundles it since version 0.4.0.
 [Usage](../review-catalog/README.md#evaluation-profiles). It details the
 "Profile resolver" task in [TODO.md](../TODO.md) and builds on
 [ADR-0001](adr/0001-reusable-architecture-knowledge.md) (proposed) and the
@@ -160,8 +160,9 @@ at or after `approved_at` and before `expires_at`.
 
 ## The snapshot
 
-- **Self-contained.** It embeds the text of every selected rule, criterion and area and the sources they cite. The
-  catalog is not packaged, so a skill that receives a snapshot could not look them up.
+- **Self-contained.** It embeds the text of every selected rule, criterion and area and the sources they cite. A
+  package contains the core catalog only, so a skill that receives a snapshot could not look up the rules of an
+  organization's own catalog.
 - **Traceable.** It records the id, version and content hash of every input, plus `as_of`, the scope and the
   submission identity (id, baseline revision, hash).
 - **Immutable.** `snapshot_id` is the SHA-256 of its own canonical JSON. The command never overwrites a file, and
@@ -213,8 +214,7 @@ It reports every problem it found, writes nothing and exits with 1 in the cases 
 | `review-catalog/examples/` | One illustrative set of inputs and the exact snapshot it must produce |
 | `tests/test_review_profile.py` | The checks below |
 
-It stays outside `framework/` and is not packaged, so the plugins, the directory listing, DAP schema 2.0.0 and
-rubric 1.0.0 do not change.
+It stays outside `framework/`, so the directory listing, DAP schema 2.0.0 and rubric 1.0.0 do not change.
 
 ### Checks that decide whether it works
 
@@ -228,4 +228,4 @@ rubric 1.0.0 do not change.
 6. **Every refusal** in the list above has a test, and none leaves a file behind.
 7. **Two catalogs with the same plain ids** resolve without mixing them up.
 8. **Boundaries hold:** no document in `review-catalog/` has status `approved`, the DAP contracts are unchanged, and the
-   build scripts do not package the new files.
+   script-free edition contains none of the new files.
