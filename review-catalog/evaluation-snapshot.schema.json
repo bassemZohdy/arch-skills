@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:arch-skills:evaluation-snapshot:schema:1.0.0",
+  "title": "Evaluation snapshot, schema 1.0.0 (proposal, not an approved standard)",
+  "description": "The frozen result of resolving an organization profile, an optional scoped profile, exceptions and a request. It embeds the text of every selected rule, criterion, decision area and source, so it can be read without the catalog. definition objects are open so that a snapshot keeps verifying after the catalog schema gains fields.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "snapshot_id", "authority", "as_of", "scope_id", "submission", "inputs",
+    "authorities", "rules", "decision_areas", "criteria", "sources", "overrides", "unselected", "exceptions_not_applied"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "snapshot_id": { "$ref": "#/$defs/sha256" },
+    "authority": { "enum": ["approved", "unapproved"] },
+    "as_of": { "$ref": "#/$defs/timestamp" },
+    "scope_id": { "$ref": "#/$defs/kebabId" },
+    "submission": { "$ref": "#/$defs/submission" },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["organization_profile", "scoped_profile", "exceptions", "request", "catalogs"],
+      "properties": {
+        "organization_profile": { "$ref": "#/$defs/profileInput" },
+        "scoped_profile": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/profileInput" } ] },
+        "exceptions": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/input" } ] },
+        "request": { "$ref": "#/$defs/input" },
+        "catalogs": { "type": "array", "items": { "$ref": "#/$defs/catalogInput" } }
+      }
+    },
+    "authorities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exceptions", "applicability"],
+      "properties": {
+        "exceptions": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "applicability": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+      }
+    },
+    "rules": { "type": "array", "items": { "$ref": "#/$defs/ruleEntry" } },
+    "decision_areas": { "type": "array", "items": { "$ref": "#/$defs/areaEntry" } },
+    "criteria": { "type": "array", "items": { "$ref": "#/$defs/embedded" } },
+    "sources": { "type": "array", "items": { "$ref": "#/$defs/embedded" } },
+    "overrides": { "type": "array", "items": { "$ref": "#/$defs/override" } },
+    "unselected": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref"],
+        "properties": { "ref": { "$ref": "#/$defs/qualifiedRef" } }
+      }
+    },
+    "exceptions_not_applied": { "type": "array", "items": { "$ref": "#/$defs/notApplied" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "kebabId": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "semver": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "qualifiedRef": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/(RULE|AREA|CRIT|REF)-[0-9]{3,}$" },
+    "expected": { "anyOf": [ { "type": "string", "pattern": "^OPT-[0-9]{3,}$" }, { "const": "not_applicable" } ] },
+    "submission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["submission_id", "baseline_revision", "baseline_hash"],
+      "properties": {
+        "submission_id": { "$ref": "#/$defs/text" },
+        "baseline_revision": { "$ref": "#/$defs/text" },
+        "baseline_hash": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "status", "content_hash"],
+      "properties": {
+        "id": { "$ref": "#/$defs/text" },
+        "status": { "$ref": "#/$defs/text" },
+        "content_hash": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "profileInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "status", "content_hash"],
+      "properties": {
+        "id": { "$ref": "#/$defs/kebabId" },
+        "version": { "$ref": "#/$defs/semver" },
+        "status": { "$ref": "#/$defs/text" },
+        "content_hash": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "catalogInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "status", "content_hash"],
+      "properties": {
+        "id": { "$ref": "#/$defs/kebabId" },
+        "version": { "$ref": "#/$defs/semver" },
+        "status": { "$ref": "#/$defs/text" },
+        "content_hash": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "definition": {
+      "description": "The catalog object verbatim. Only id is fixed; other fields may be added by later catalog schemas.",
+      "type": "object",
+      "required": ["id"]
+    },
+    "embedded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "definition"],
+      "properties": {
+        "ref": { "$ref": "#/$defs/qualifiedRef" },
+        "definition": { "$ref": "#/$defs/definition" }
+      }
+    },
+    "exceptionEntry": {
+      "description": "The exception record as it appeared in the exceptions document.",
+      "type": "object",
+      "required": ["id"]
+    },
+    "ruleEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "enforcement", "human_review", "waivable", "selected_by", "rationale", "target_hash", "applicability", "conditions", "exception", "definition"],
+      "properties": {
+        "ref": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/RULE-[0-9]{3,}$" },
+        "enforcement": { "enum": ["mandatory", "advisory"] },
+        "human_review": { "type": "boolean" },
+        "waivable": { "type": "boolean" },
+        "selected_by": { "description": "Who introduced the selection. organization when the organization selected the ref, including when the scope changed it; scoped only when the organization did not select the ref and the scope added it. Changes made by a scope are listed in overrides.", "enum": ["organization", "scoped"] },
+        "rationale": { "description": "The rationale of the entry that introduced the selection: the organization's for an organization selection, the scope's for a scope addition; null when that entry gave none. A scope's rationale for a change is in overrides.", "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/text" } ] },
+        "target_hash": { "$ref": "#/$defs/sha256" },
+        "applicability": { "enum": ["applicable", "not_applicable", "undetermined"] },
+        "conditions": { "type": "array", "items": { "$ref": "#/$defs/condition" } },
+        "exception": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/exceptionEntry" } ] },
+        "definition": { "$ref": "#/$defs/definition" }
+      }
+    },
+    "areaEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "enforcement", "human_review", "waivable", "selected_by", "rationale", "target_hash", "expected", "exception", "definition"],
+      "properties": {
+        "ref": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/AREA-[0-9]{3,}$" },
+        "enforcement": { "enum": ["mandatory", "advisory"] },
+        "human_review": { "type": "boolean" },
+        "waivable": { "type": "boolean" },
+        "selected_by": { "description": "Who introduced the selection. organization when the organization selected the ref, including when the scope changed it; scoped only when the organization did not select the ref and the scope added it. Changes made by a scope are listed in overrides.", "enum": ["organization", "scoped"] },
+        "rationale": { "description": "The rationale of the entry that introduced the selection: the organization's for an organization selection, the scope's for a scope addition; null when that entry gave none. A scope's rationale for a change is in overrides.", "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/text" } ] },
+        "target_hash": { "$ref": "#/$defs/sha256" },
+        "expected": { "$ref": "#/$defs/expected" },
+        "exception": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/exceptionEntry" } ] },
+        "definition": { "$ref": "#/$defs/definition" }
+      }
+    },
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "origin", "determination"],
+      "properties": {
+        "text": { "$ref": "#/$defs/text" },
+        "origin": { "enum": ["catalog", "applicability_summary", "organization", "scoped"] },
+        "determination": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/determinationEntry" } ] }
+      }
+    },
+    "determinationEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "rationale", "evidence", "decided_by", "authorized"],
+      "properties": {
+        "value": { "enum": ["true", "false", "unknown"] },
+        "rationale": { "$ref": "#/$defs/text" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "decided_by": { "$ref": "#/$defs/text" },
+        "authorized": { "type": "boolean" }
+      }
+    },
+    "override": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "field", "organization", "scoped", "rationale"],
+      "properties": {
+        "ref": { "$ref": "#/$defs/qualifiedRef" },
+        "field": { "enum": ["enforcement", "human_review", "waivable", "additional_conditions", "expected"] },
+        "organization": {},
+        "scoped": {},
+        "rationale": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/text" } ] }
+      }
+    },
+    "notApplied": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "target", "reasons"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^EXC-[0-9]{3,}$" },
+        "target": { "$ref": "#/$defs/qualifiedRef" },
+        "reasons": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }
+      }
+    }
+  }
+}

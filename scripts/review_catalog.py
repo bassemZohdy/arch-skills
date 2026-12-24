@@ -30,13 +30,50 @@ class CatalogError(ValueError):
 
 
 def load_json(path):
-    """Read a UTF-8 JSON file, raising CatalogError with the path on failure."""
+    """Read a strict UTF-8 JSON file, raising CatalogError with the path on failure.
+
+    Repeated object keys (at any depth) and the non-standard constants NaN, Infinity and
+    -Infinity are refused, because a permissive parser would silently keep one of two
+    conflicting values.
+
+    Args:
+        path: The file to read.
+
+    Returns:
+        The parsed document.
+
+    Raises:
+        CatalogError: When the file cannot be read, is not UTF-8, or is not strict JSON.
+    """
     try:
-        return json.loads(Path(path).read_text(encoding="utf-8"))
-    except OSError as exc:
-        raise CatalogError(f"cannot read {path}: {exc.strerror or exc}") from exc
-    except json.JSONDecodeError as exc:
+        raw = Path(path).read_bytes()
+    except (OSError, ValueError) as exc:  # ValueError: a path with an embedded NUL byte
+        raise CatalogError(f"cannot read {path}: {getattr(exc, 'strerror', None) or exc}") from exc
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise CatalogError(f"{path} is not valid UTF-8 (byte {exc.start})") from exc
+    try:
+        return json.loads(text, object_pairs_hook=_reject_repeated_keys, parse_constant=_reject_constant)
+    except ValueError as exc:  # json.JSONDecodeError and the repeated-key and constant hooks
         raise CatalogError(f"invalid JSON in {path}: {exc}") from exc
+    except RecursionError as exc:
+        raise CatalogError(f"invalid JSON in {path}: nesting is too deep") from exc
+
+
+def _reject_repeated_keys(pairs):
+    """Build one JSON object, refusing a key that appears twice in the same object."""
+    document = {}
+    for key, value in pairs:
+        if key in document:
+            raise ValueError(f"repeated key '{key}'")
+        document[key] = value
+    return document
+
+
+def _reject_constant(name):
+    """Refuse NaN, Infinity and -Infinity, which are not standard JSON."""
+    raise ValueError(f"non-standard constant {name} is not allowed")
 
 
 def load_schema():
@@ -51,8 +88,22 @@ def dimensions():
 
 def schema_problems(data):
     """Return human-readable schema violations, ordered by location."""
-    validator = Draft202012Validator(load_schema())
-    errors = sorted(validator.iter_errors(data), key=lambda e: [str(p) for p in e.absolute_path])
+    return validation_lines(Draft202012Validator(load_schema()), data)
+
+
+def validation_lines(validator, document):
+    """Return every schema error of a document as a 'location: message' line, ordered by location.
+
+    Shared by the catalog and the evaluation profile contracts so that both report errors identically.
+
+    Args:
+        validator: A jsonschema validator for the document's contract.
+        document: The parsed document to check.
+
+    Returns:
+        A list of lines such as "rules/0/ref: does not match ..." (or "<root>: ..."), in location order.
+    """
+    errors = sorted(validator.iter_errors(document), key=lambda e: [str(p) for p in e.absolute_path])
     return [f"{_location(e.absolute_path)}: {e.message}" for e in errors]
 
 

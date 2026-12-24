@@ -669,6 +669,8 @@ class DapBoundaryTests(unittest.TestCase):
             text = (ROOT / "scripts" / name).read_text(encoding="utf-8")
             self.assertNotIn("review-catalog", text, name)
             self.assertNotIn("review_catalog", text, name)
+            self.assertNotIn("review_profile", text, name)
+            self.assertNotIn("evaluation-", text, name)
 
 
 class CommandLineTests(unittest.TestCase):
@@ -714,6 +716,56 @@ class CommandLineTests(unittest.TestCase):
     def test_missing_file_exits_one(self):
         result = self.run_cli(ROOT / "review-catalog" / "does-not-exist.json")
         self.assertEqual(result.returncode, 1)
+
+
+class LoaderTests(unittest.TestCase):
+    """load_json refuses inputs that a standard parser would silently accept or crash on."""
+
+    def load_bytes(self, raw):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "input.json"
+            path.write_bytes(raw)
+            return review_catalog.load_json(path), path
+
+    def assertRefused(self, raw, *fragments):
+        with self.assertRaises(CatalogError) as context:
+            self.load_bytes(raw)
+        for fragment in fragments:
+            self.assertIn(fragment, str(context.exception))
+
+    def test_valid_document_loads(self):
+        value, _ = self.load_bytes(b'{"a": [1, 2.5, true, null, {"b": "c"}]}\r\n')
+        self.assertEqual(value, {"a": [1, 2.5, True, None, {"b": "c"}]})
+
+    def test_repeated_top_level_key_is_named_with_its_file(self):
+        self.assertRefused(b'{"status": "illustrative", "status": "approved"}', "'status'", "input.json")
+
+    def test_repeated_nested_key_is_refused(self):
+        self.assertRefused(b'{"outer": {"enforcement": "advisory", "enforcement": "mandatory"}}', "'enforcement'")
+
+    def test_repeated_key_inside_array_item_is_refused(self):
+        self.assertRefused(b'{"rules": [{"ref": "a", "ref": "b"}]}', "'ref'")
+
+    def test_nan_is_refused(self):
+        self.assertRefused(b'{"x": NaN}', "NaN")
+
+    def test_infinity_is_refused(self):
+        self.assertRefused(b'{"x": Infinity}', "Infinity")
+        self.assertRefused(b'{"x": -Infinity}', "-Infinity")
+
+    def test_non_utf8_bytes_are_refused(self):
+        self.assertRefused(b'{"title": "caf\xe9"}', "UTF-8", "input.json")
+
+    def test_deeply_nested_input_is_refused_not_a_traceback(self):
+        self.assertRefused(b"[" * 100000 + b"]" * 100000, "input.json")
+
+    def test_path_with_a_nul_byte_is_a_catalog_error(self):
+        with self.assertRaises(CatalogError):
+            review_catalog.load_json("bad\0name.json")
+
+    def test_missing_file_is_a_catalog_error(self):
+        with self.assertRaises(CatalogError):
+            review_catalog.load_json(ROOT / "review-catalog" / "missing-file.json")
 
 
 class ModuleTests(unittest.TestCase):

@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "exceptions_id": "example-payments-exceptions",
+  "status": "illustrative",
+  "exceptions": [
+    {
+      "id": "EXC-001",
+      "target": "core-architecture-knowledge/RULE-022",
+      "scope_id": "payments",
+      "status": "approved",
+      "owner": "Example payments team lead",
+      "reason": "The payment gateway client library retries on its own, and the gateway cannot be changed this year",
+      "residual_risk": "Duplicate attempts are possible until the gateway is replaced",
+      "controls": ["Idempotency key on every payment request", "Total attempt cap enforced in the client library configuration"],
+      "approved_by": "example-board",
+      "approved_at": "2026-01-10T09:00:00Z",
+      "expires_at": "2026-12-31T00:00:00Z",
+      "evidence": ["Example risk acceptance record PAY-2026-01"],
+      "target_hash": "a25d2a3d3c4d1909f2d7f18b44779fb3925bc92cc485014638ebd3cc323d3875"
+    },
+    {
+      "id": "EXC-002",
+      "target": "core-architecture-knowledge/RULE-022",
+      "scope_id": "payments",
+      "status": "approved",
+      "owner": "Example payments team lead",
+      "reason": "Earlier acceptance for the same client library, which has since expired",
+      "residual_risk": "Duplicate attempts were possible while the earlier acceptance was in force",
+      "controls": ["Manual reconciliation each day"],
+      "approved_by": "example-board",
+      "approved_at": "2025-01-10T09:00:00Z",
+      "expires_at": "2026-03-01T00:00:00Z",
+      "evidence": ["Example risk acceptance record PAY-2025-01"],
+      "target_hash": "a25d2a3d3c4d1909f2d7f18b44779fb3925bc92cc485014638ebd3cc323d3875"
+    }
+  ]
+}

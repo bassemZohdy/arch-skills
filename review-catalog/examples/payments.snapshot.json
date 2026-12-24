@@ -1,0 +1,451 @@
+{
+  "as_of": "2026-06-01T12:00:00Z",
+  "authorities": {
+    "applicability": [
+      "example-lead-architect"
+    ],
+    "exceptions": [
+      "example-board"
+    ]
+  },
+  "authority": "unapproved",
+  "criteria": [
+    {
+      "definition": {
+        "description": "Whether significant architectural decisions keep their context, the options considered and their consequences.",
+        "dimension": "trade_offs",
+        "id": "CRIT-005",
+        "source_refs": [
+          "REF-014"
+        ],
+        "title": "Significant decisions are recorded with their alternatives"
+      },
+      "ref": "core-architecture-knowledge/CRIT-005"
+    },
+    {
+      "definition": {
+        "description": "Whether the design states how it handles failures with bounded policies, one retry owner per boundary and recovery that has been exercised.",
+        "dimension": "resilience",
+        "id": "CRIT-010",
+        "source_refs": [
+          "REF-028"
+        ],
+        "title": "Failure handling is bounded, owned and exercised"
+      },
+      "ref": "core-architecture-knowledge/CRIT-010"
+    }
+  ],
+  "decision_areas": [
+    {
+      "definition": {
+        "exclusive": true,
+        "id": "AREA-001",
+        "options": [
+          {
+            "description": "One deployable unit with one codebase and one data store.",
+            "id": "OPT-001",
+            "title": "Monolith"
+          },
+          {
+            "description": "One deployable unit with internal modules that have explicit boundaries.",
+            "id": "OPT-002",
+            "title": "Modular monolith"
+          },
+          {
+            "description": "Several services that share enterprise-level capabilities through defined contracts.",
+            "id": "OPT-003",
+            "title": "Service-oriented architecture"
+          },
+          {
+            "description": "Several independently deployable services, each owning its own capability.",
+            "id": "OPT-004",
+            "title": "Microservices"
+          }
+        ],
+        "scope": "Per scoped subsystem or profile",
+        "title": "Architecture topology"
+      },
+      "enforcement": "advisory",
+      "exception": null,
+      "expected": "OPT-004",
+      "human_review": false,
+      "rationale": null,
+      "ref": "core-architecture-knowledge/AREA-001",
+      "selected_by": "organization",
+      "target_hash": "fb644eee5716f89a556cfac13c6d2df8699e0013df6870b8a1b4bae79a736bbf",
+      "waivable": false
+    }
+  ],
+  "exceptions_not_applied": [
+    {
+      "id": "EXC-002",
+      "reasons": [
+        "as_of is not before expires_at (expired)"
+      ],
+      "target": "core-architecture-knowledge/RULE-022"
+    }
+  ],
+  "inputs": {
+    "catalogs": [
+      {
+        "content_hash": "f6cb3fa4925b6d0ae5cabeb5b6ea5df5102606ec50ea0a1caf35be338aec25c6",
+        "id": "core-architecture-knowledge",
+        "status": "proposed",
+        "version": "0.2.0"
+      }
+    ],
+    "exceptions": {
+      "content_hash": "89803ce9321bb768362709ec576a86d54ca29f95e8844ff152116e77a466d1c8",
+      "id": "example-payments-exceptions",
+      "status": "illustrative"
+    },
+    "organization_profile": {
+      "content_hash": "858246c913abb49d46d43de60ad6c74a99f11f82d49e62ecd5d68e3956f893fe",
+      "id": "example-organization",
+      "status": "illustrative",
+      "version": "1.0.0"
+    },
+    "request": {
+      "content_hash": "5c547566670e0a498723d09d78d944bf38402872df657fca1d69ed0c59176321",
+      "id": "example-payments-review-001",
+      "status": "illustrative"
+    },
+    "scoped_profile": {
+      "content_hash": "3a8d4d9f8c3539ff82bdb4871fb9af5ef8e361cb5b45676a062a960d89541d62",
+      "id": "example-payments",
+      "status": "illustrative",
+      "version": "1.0.0"
+    }
+  },
+  "overrides": [
+    {
+      "field": "expected",
+      "organization": "OPT-002",
+      "rationale": "Payment services are owned and deployed independently by the payments team",
+      "ref": "core-architecture-knowledge/AREA-001",
+      "scoped": "OPT-004"
+    },
+    {
+      "field": "enforcement",
+      "organization": "advisory",
+      "rationale": "No message channel crosses a team boundary in this scope",
+      "ref": "core-architecture-knowledge/RULE-009",
+      "scoped": "excluded"
+    }
+  ],
+  "rules": [
+    {
+      "applicability": "applicable",
+      "conditions": [
+        {
+          "determination": {
+            "authorized": true,
+            "decided_by": "example-lead-architect",
+            "evidence": [
+              "Example decision record ADR-0007"
+            ],
+            "rationale": "The decision changes the payment gateway contract used by three teams",
+            "value": "true"
+          },
+          "origin": "catalog",
+          "text": "The decision is significant by the organization's own threshold"
+        }
+      ],
+      "definition": {
+        "applicability": {
+          "conditions": [
+            "The decision is significant by the organization's own threshold"
+          ],
+          "summary": "Applies to decisions that are costly to reverse or affect several stakeholders."
+        },
+        "automatable": false,
+        "criterion_id": "CRIT-005",
+        "evidence": [
+          "Decision record with context, considered options and consequences",
+          "Link from the decision record to the design elements it affects"
+        ],
+        "id": "RULE-012",
+        "source_refs": [
+          "REF-014"
+        ],
+        "statement": "Each significant architectural decision is recorded with its context, the options considered and the consequences of the chosen option."
+      },
+      "enforcement": "mandatory",
+      "exception": null,
+      "human_review": true,
+      "rationale": null,
+      "ref": "core-architecture-knowledge/RULE-012",
+      "selected_by": "organization",
+      "target_hash": "f29c49899bd21546208836fff6582b4a8c0cfb3290966f12cfd620eefa2cf04b",
+      "waivable": false
+    },
+    {
+      "applicability": "applicable",
+      "conditions": [
+        {
+          "determination": {
+            "authorized": true,
+            "decided_by": "example-lead-architect",
+            "evidence": [
+              "Example client library configuration PAY-CFG-4"
+            ],
+            "rationale": "The gateway client library retries failed calls",
+            "value": "true"
+          },
+          "origin": "catalog",
+          "text": "A call across the boundary can be retried by the caller, a client library or an intermediary"
+        }
+      ],
+      "definition": {
+        "applicability": {
+          "conditions": [
+            "A call across the boundary can be retried by the caller, a client library or an intermediary"
+          ],
+          "summary": "Applies to every boundary across which a failed call can be retried."
+        },
+        "automatable": false,
+        "criterion_id": "CRIT-010",
+        "evidence": [
+          "Statement of which layer owns retries at each boundary",
+          "Limit on the total attempts across all layers"
+        ],
+        "id": "RULE-022",
+        "source_refs": [
+          "REF-028"
+        ],
+        "statement": "Each service boundary has a single retry owner, and the total number of attempts across layers is capped."
+      },
+      "enforcement": "mandatory",
+      "exception": {
+        "approved_at": "2026-01-10T09:00:00Z",
+        "approved_by": "example-board",
+        "controls": [
+          "Idempotency key on every payment request",
+          "Total attempt cap enforced in the client library configuration"
+        ],
+        "evidence": [
+          "Example risk acceptance record PAY-2026-01"
+        ],
+        "expires_at": "2026-12-31T00:00:00Z",
+        "id": "EXC-001",
+        "owner": "Example payments team lead",
+        "reason": "The payment gateway client library retries on its own, and the gateway cannot be changed this year",
+        "residual_risk": "Duplicate attempts are possible until the gateway is replaced",
+        "scope_id": "payments",
+        "status": "approved",
+        "target": "core-architecture-knowledge/RULE-022",
+        "target_hash": "a25d2a3d3c4d1909f2d7f18b44779fb3925bc92cc485014638ebd3cc323d3875"
+      },
+      "human_review": false,
+      "rationale": null,
+      "ref": "core-architecture-knowledge/RULE-022",
+      "selected_by": "organization",
+      "target_hash": "a25d2a3d3c4d1909f2d7f18b44779fb3925bc92cc485014638ebd3cc323d3875",
+      "waivable": true
+    },
+    {
+      "applicability": "undetermined",
+      "conditions": [
+        {
+          "determination": null,
+          "origin": "catalog",
+          "text": "A recovery time objective or a recovery point objective is declared"
+        }
+      ],
+      "definition": {
+        "applicability": {
+          "conditions": [
+            "A recovery time objective or a recovery point objective is declared"
+          ],
+          "summary": "Applies when recovery objectives are declared for the system."
+        },
+        "automatable": false,
+        "criterion_id": "CRIT-010",
+        "evidence": [
+          "Restore exercise report and failover exercise report for the revision and environment that were tested",
+          "Declared objectives recorded separately from the high-availability design"
+        ],
+        "id": "RULE-024",
+        "source_refs": [
+          "REF-028"
+        ],
+        "statement": "Each declared recovery time objective and recovery point objective is verified by restore and failover exercises that include identity, keys, DNS and external dependencies."
+      },
+      "enforcement": "mandatory",
+      "exception": null,
+      "human_review": true,
+      "rationale": "Recovery objectives for payment settlement are exercised by the payments team",
+      "ref": "core-architecture-knowledge/RULE-024",
+      "selected_by": "scoped",
+      "target_hash": "0a855bf2481a8a0a5c190d0dd989c78806ed4af756f9c5489e9698a9b46b1960",
+      "waivable": false
+    }
+  ],
+  "schema_version": "1.0.0",
+  "scope_id": "payments",
+  "snapshot_id": "2348426977e901132fc8a681af213a60350ec34967c3d064185d540945406681",
+  "sources": [
+    {
+      "definition": {
+        "authority": "community",
+        "classification": "guideline",
+        "id": "REF-014",
+        "provenance": {
+          "locator": "https://adr.github.io/madr/",
+          "retrieved": "2026-12-23"
+        },
+        "scope": "A Markdown format for recording significant architectural decisions with their context, considered options and consequences",
+        "title": "Markdown Any Decision Records (MADR)",
+        "version": "Unversioned project page"
+      },
+      "ref": "core-architecture-knowledge/REF-014"
+    },
+    {
+      "definition": {
+        "authority": "project",
+        "classification": "guideline",
+        "id": "REF-028",
+        "provenance": {
+          "locator": "urn:arch-skills:skills/arch-resilience/SKILL.md"
+        },
+        "scope": "Failure types, resilience patterns, the difference between placeholder and derived policy settings, recovery verification, chaos experiment preconditions and common pitfalls",
+        "title": "Resilience engineering guidance (project note)",
+        "version": "Repository content, no separate version"
+      },
+      "ref": "core-architecture-knowledge/REF-028"
+    }
+  ],
+  "submission": {
+    "baseline_hash": "3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+    "baseline_revision": "example-baseline-r12",
+    "submission_id": "example-payments-submission-001"
+  },
+  "unselected": [
+    {
+      "ref": "core-architecture-knowledge/AREA-002"
+    },
+    {
+      "ref": "core-architecture-knowledge/AREA-003"
+    },
+    {
+      "ref": "core-architecture-knowledge/AREA-004"
+    },
+    {
+      "ref": "core-architecture-knowledge/AREA-005"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-001"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-002"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-003"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-004"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-005"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-006"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-007"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-008"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-010"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-011"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-013"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-014"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-015"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-016"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-017"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-018"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-019"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-020"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-021"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-023"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-025"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-026"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-027"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-028"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-029"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-030"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-031"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-032"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-033"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-034"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-035"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-036"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-037"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-038"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-039"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-040"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-041"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-042"
+    }
+  ]
+}

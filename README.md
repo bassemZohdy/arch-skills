@@ -88,7 +88,8 @@ entry points in the 36-skill expert distribution. `arch-orchestrator` retains
 requirements convergence and lifecycle coordination.
 
 [Architecture review profile model](docs/architecture-review-model.md) is a
-proposal; the runtime organization profile resolver is not yet implemented.
+proposal. Its [review catalog and profile resolver](review-catalog/README.md) exist as
+repository tools; nothing evaluates a design against a profile yet, and no skill uses them.
 
 ## DAP contracts and validation
 

@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0.0",
+  "request_id": "example-payments-review-001",
+  "status": "illustrative",
+  "scope_id": "payments",
+  "submission": {
+    "submission_id": "example-payments-submission-001",
+    "baseline_revision": "example-baseline-r12",
+    "baseline_hash": "3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f"
+  },
+  "as_of": "2026-06-01T12:00:00Z",
+  "determinations": [
+    {
+      "ref": "core-architecture-knowledge/RULE-012",
+      "condition": "The decision is significant by the organization's own threshold",
+      "value": "true",
+      "rationale": "The decision changes the payment gateway contract used by three teams",
+      "evidence": ["Example decision record ADR-0007"],
+      "decided_by": "example-lead-architect"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-022",
+      "condition": "A call across the boundary can be retried by the caller, a client library or an intermediary",
+      "value": "true",
+      "rationale": "The gateway client library retries failed calls",
+      "evidence": ["Example client library configuration PAY-CFG-4"],
+      "decided_by": "example-lead-architect"
+    }
+  ]
+}

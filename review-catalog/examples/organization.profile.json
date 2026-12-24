@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0.0",
+  "profile_id": "example-organization",
+  "profile_version": "1.0.0",
+  "level": "organization",
+  "status": "illustrative",
+  "title": "Example organization defaults",
+  "owner": "Example architecture board",
+  "authorities": {
+    "exceptions": ["example-board"],
+    "applicability": ["example-lead-architect"]
+  },
+  "catalogs": [
+    {
+      "catalog_id": "core-architecture-knowledge",
+      "catalog_version": "0.2.0",
+      "content_hash": "f6cb3fa4925b6d0ae5cabeb5b6ea5df5102606ec50ea0a1caf35be338aec25c6"
+    }
+  ],
+  "rules": [
+    { "ref": "core-architecture-knowledge/RULE-012", "enforcement": "mandatory", "human_review": true, "waivable": false },
+    { "ref": "core-architecture-knowledge/RULE-022", "enforcement": "mandatory", "human_review": false, "waivable": true },
+    { "ref": "core-architecture-knowledge/RULE-009", "enforcement": "advisory", "human_review": false }
+  ],
+  "decision_areas": [
+    { "ref": "core-architecture-knowledge/AREA-001", "expected": "OPT-002", "enforcement": "advisory", "human_review": false }
+  ]
+}

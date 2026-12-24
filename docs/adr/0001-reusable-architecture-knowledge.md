@@ -28,9 +28,14 @@ decision records and gates would create inconsistent semantics and poor reuse.
   **decision options** (configuration choices) and **quality gates** (acceptance
   thresholds). One source can justify many rules and vice versa.
 - Use organization defaults and versioned evaluation profiles. Profile settings
-  include applicability, mandatory/advisory/manual enforcement and one expected
-  option per decision area where the area is exclusive. Distinct architecture
-  facets should be separate areas rather than forced into false alternatives.
+  include applicability, mandatory or advisory enforcement, a separate yes/no for
+  human review, and one expected option per decision area where the area is
+  exclusive. A scoped profile can tighten what the organization makes mandatory but
+  never weaken it; only a time-limited exception allows a deviation. Distinct
+  architecture facets should be separate areas rather than forced into false
+  alternatives. (Wording changed 2026-12-24 with the approved
+  [profile resolver design](../evaluation-profile-resolver-design.md); it listed
+  "mandatory/advisory/manual" as one setting before.)
 - Preserve the boundary: `arch-review` assesses candidate design quality and
   profile conformance; `arch-evaluate` independently assesses DAP evidence and
   readiness with its unchanged deterministic rubric; `arch-fitness` implements

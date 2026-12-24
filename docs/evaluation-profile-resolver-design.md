@@ -1,7 +1,8 @@
 # Evaluation profile resolver: design
 
-**Status:** Approved by the repository owner on 2026-12-24, with all six recommendations below. Nothing
-described here is implemented yet. It details the
+**Status:** Approved by the repository owner on 2026-12-24, with all six recommendations below, and
+implemented the same day in `scripts/review_profile.py`. It is not packaged and no skill uses it yet.
+[Usage](../review-catalog/README.md#evaluation-profiles). It details the
 "Profile resolver" task in [TODO.md](../TODO.md) and builds on
 [ADR-0001](adr/0001-reusable-architecture-knowledge.md) (proposed) and the
 [review model](architecture-review-model.md) (proposal).
@@ -33,7 +34,7 @@ decide what the law requires. "Evaluation profile" is also unrelated to the `def
 | 5 | An exception never removes a rule or turns a failure into a pass. The rule stays, marked with the exception. | The review still reports the real result and the accepted risk. | None recommended. |
 | 6 | Gates and severity wait for the design-review executor task. | Nothing would read them yet. They can be added in schema 1.1.0, as catalog relationships were. | Define thresholds now, before anything can test them. |
 
-Decisions 1 and 2 change wording in ADR-0001 and the review model, which list "mandatory/advisory/manual"
+Decisions 1 and 2 changed wording in ADR-0001 and the review model, which listed "mandatory/advisory/manual"
 as one setting. `arch-governance` already treats evaluation method and enforcement as separate fields.
 
 ## Inputs
@@ -48,7 +49,7 @@ Four JSON documents besides the catalogs. They are separate because different pe
 | Request | Whoever runs the review | `scope_id`, submission identity, `as_of` time, applicability facts |
 
 The consuming application stores real instances and must take exceptions from its own register, not from
-the submitter. This repository would hold only the schemas, the resolver and illustrative examples.
+the submitter. This repository holds only the schemas, the resolver and illustrative examples.
 
 ### Profile
 
@@ -95,7 +96,8 @@ It reuses the field names of the DAP exception record (`owner`, `reason`, `resid
 `approved_at`, `target_hash` and, for a decision area, the one `permitted_option`.
 
 `target_hash` is the hash of the rule or area that the authority looked at, copied from a snapshot. If the
-wording changes later, the exception stops applying. An unrelated catalog update leaves it alone.
+wording changes later, the exception stops applying. An unrelated catalog update leaves it alone. The hash
+covers the catalog's wording only, not the profile's settings for that rule or area.
 
 ### Request and applicability
 
@@ -108,7 +110,7 @@ each condition: `true`, `false` or `unknown`, with a rationale, evidence and who
 | At least one is false, decided by someone listed in `authorities.applicability` | `not_applicable` |
 | Anything else, including no answer or a `false` without authority | `undetermined` |
 
-- Conditions are joined with *and*. The catalog schema does not say this today, so its documentation would.
+- Conditions are joined with *and*, as the review catalog's documentation now says.
 - A rule with no conditions uses its applicability summary as the single condition. Two rules in the
   illustrative catalog need this; every core rule has a condition.
 - `undetermined` rules stay in the snapshot. The later executor must not let one pass silently.
@@ -146,7 +148,7 @@ at or after `approved_at` and before `expires_at`.
 
 - **In effect:** the rule keeps its enforcement and carries the exception. The later executor reports the real
   outcome plus "accepted exception".
-- **Not in effect** (expired, unauthorized, changed target, not waivable): the rule stays in full force, and the
+- **Not in effect** (expired, unauthorized, changed or unknown target, not waivable): the rule stays in full force, and the
   snapshot lists the exception with the reason under `exceptions_not_applied`.
 - **Two exceptions in effect for one target:** refused, because the resolver cannot choose between them.
 
@@ -161,18 +163,23 @@ at or after `approved_at` and before `expires_at`.
 - **Deterministic.** The resolver reads no clock and no network. The same inputs give the same bytes on any system.
 - **Honest about authority.** `authority` is `approved` only when every profile is approved and no input is
   illustrative. Otherwise it is `unapproved`, and a later review cannot present it as a governance decision.
+  A profile approved after `as_of` also gives `unapproved`.
 
 Hashes cover parsed content, not file bytes, so line endings and formatting do not matter. They reuse
 `canonical_json` and `content_hash` from `scripts/dap/persistence.py`.
 
 ## When it refuses
 
-It reports every problem it found, writes nothing and exits with 1 when:
+It reports every problem it found, writes nothing and exits with 1 in the cases below. Checks run in stages
+(documents, references, combination, applicability, exceptions), and a stage with problems stops the later ones.
 
 - a document breaks its schema, or repeats a JSON key (JSON parsers silently keep the last one, which could hide
   a weakened setting);
 - a catalog is missing, invalid, or does not match its pinned version and hash;
-- a rule, area, option or condition does not exist, or is selected or answered twice in one document;
+- a rule, area, option or condition in a profile or request does not exist, or is selected or answered twice in
+  one document (an exception for a rule that no longer exists is only listed as not applied, so that an old
+  register entry cannot block every review);
+- the request answers a condition of a rule that is not in force;
 - a scoped profile weakens an organization's mandatory selection, excludes something the organization never selected,
   or extends a different organization profile;
 - `scope_id` differs between the scoped profile and the request;
@@ -190,7 +197,7 @@ It reports every problem it found, writes nothing and exits with 1 when:
 - It does not notice that two catalogs contain the same rule in different words.
 - Snapshots built on the core catalog inherit its limits: no domain owner has reviewed its 42 rules.
 
-## What would be built
+## What was built
 
 | File | Purpose |
 | --- | --- |
@@ -200,11 +207,8 @@ It reports every problem it found, writes nothing and exits with 1 when:
 | `review-catalog/examples/` | One illustrative set of inputs and the exact snapshot it must produce |
 | `tests/test_review_profile.py` | The checks below |
 
-Documentation to update: the review catalog README, ADR-0001 and the review model (decisions 1 and 2),
-`TODO.md`, `CHANGELOG.md` and `docs/project-status.md`.
-
 It stays outside `framework/` and is not packaged, so the plugins, the directory listing, DAP schema 2.0.0 and
-rubric 1.0.0 do not change. No skill would use it yet.
+rubric 1.0.0 do not change.
 
 ### Checks that decide whether it works
 
@@ -217,5 +221,5 @@ rubric 1.0.0 do not change. No skill would use it yet.
 5. **Applicability** never turns a missing or unauthorized answer into `not_applicable`.
 6. **Every refusal** in the list above has a test, and none leaves a file behind.
 7. **Two catalogs with the same plain ids** resolve without mixing them up.
-8. **Boundaries hold:** no file in this repository has status `approved`, the DAP contracts are unchanged, and the
+8. **Boundaries hold:** no document in `review-catalog/` has status `approved`, the DAP contracts are unchanged, and the
    build scripts do not package the new files.

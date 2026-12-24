@@ -10,7 +10,7 @@ owns tenants, users, uploaded architectures, profile administration, runtime
 persistence and reports. The design is captured in
 [ADR-0001](docs/adr/0001-reusable-architecture-knowledge.md) and
 [architecture review model](docs/architecture-review-model.md).
-These tasks are not implemented or approved governance policy.
+Open tasks are not implemented, and nothing here is approved governance policy.
 
 - [x] **Catalog schema and migration:** done 2026-12-23. The standalone, versioned
   [review catalog schema](review-catalog/README.md) (sources, criteria, rules, decision
@@ -38,13 +38,17 @@ These tasks are not implemented or approved governance policy.
 - [ ] **Review the core catalog's rule wording:** have an architecture domain owner review all 42
   rules (applicability, evidence and wording, and especially the 21 that rest only on repository
   notes) before any catalog is proposed as an organization standard. Nobody has reviewed them.
-- [ ] **Profile resolver:** organization defaults + scoped profile overrides,
-  applicability, single-select expected options per decision area, enforcement
-  levels, exceptions and immutable evaluation snapshots. Do not allow profiles
-  to silently drop binding obligations.
+- [x] **Profile resolver:** done 2026-12-24, following the approved
+  [design](docs/evaluation-profile-resolver-design.md). `scripts/review_profile.py` combines an
+  organization profile, an optional scoped profile, exceptions and applicability facts into a
+  verifiable snapshot, or refuses. Tests run every combination of organization and scoped settings:
+  none loses or weakens a mandatory selection. It evaluates no rules, computes no gates, is not
+  packaged and no skill uses it yet.
 - [ ] **Design-review executor:** implement and test rule evaluation, evidence
   locators, applicability/exclusion, pass/fail/unknown/not-applicable, finding
   traceability and pass/fail/needs-review gates separately from DAP readiness.
+  Start from the resolver's snapshot. Gate thresholds and severity are still to be defined, and a
+  rule whose applicability is `undetermined` must not pass silently.
 - [ ] **Create and update reuse:** demonstrate that authoring, change-impact
   analysis and design review use the same versioned catalog without duplicating
   rules or rewriting approved ADRs.
