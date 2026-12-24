@@ -1,0 +1,24 @@
+{
+  "openapi": "3.1.1",
+  "info": { "title": "Order desk scanner API", "version": "1.4.0" },
+  "paths": {
+    "/orders/open": {
+      "get": {
+        "summary": "List the open orders of a warehouse zone",
+        "responses": {
+          "200": { "description": "The open orders", "content": { "application/json": {} } },
+          "default": { "description": "A problem", "content": { "application/problem+json": {} } }
+        }
+      }
+    },
+    "/orders/{orderId}/lines/{lineId}/picked-quantity": {
+      "put": {
+        "summary": "Set the picked quantity of an order line; repeating the call has the same effect",
+        "responses": {
+          "204": { "description": "Stored" },
+          "default": { "description": "A problem", "content": { "application/problem+json": {} } }
+        }
+      }
+    }
+  }
+}

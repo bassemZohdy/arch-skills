@@ -1,0 +1,24 @@
+{
+  "openapi": "3.1.1",
+  "info": { "title": "Parcel tracking API", "version": "2.6.0" },
+  "paths": {
+    "/scans/{scanId}": {
+      "put": {
+        "summary": "Report a scan; repeating the call with the same scan id has the same effect",
+        "responses": {
+          "204": { "description": "Stored" },
+          "default": { "description": "A problem", "content": { "application/problem+json": {} } }
+        }
+      }
+    },
+    "/parcels/{parcelId}/status": {
+      "get": {
+        "summary": "Look up the latest status of a parcel",
+        "responses": {
+          "200": { "description": "The latest status", "content": { "application/json": {} } },
+          "default": { "description": "A problem", "content": { "application/problem+json": {} } }
+        }
+      }
+    }
+  }
+}

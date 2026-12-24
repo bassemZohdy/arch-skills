@@ -1,0 +1,70 @@
+{
+  "scoped": {
+    "schema_version": "1.1.0",
+    "profile_id": "fixture-order-desk",
+    "profile_version": "1.0.0",
+    "level": "scoped",
+    "status": "illustrative",
+    "title": "Order desk scope",
+    "owner": "Fixture order desk team",
+    "extends": "fixture-organization",
+    "scope_id": "order-desk",
+    "rules": [],
+    "decision_areas": [
+      { "ref": "core-architecture-knowledge/AREA-001", "enforcement": "mandatory", "rationale": "One team builds and runs the order desk, so it stays one deployable unit with enforced module boundaries" },
+      { "ref": "core-architecture-knowledge/AREA-005", "expected": "OPT-016", "enforcement": "mandatory", "human_review": false, "severity": "medium", "rationale": "The recovery objectives need a second site, and the load does not need two active ones" }
+    ]
+  },
+  "request": {
+    "schema_version": "1.0.0",
+    "request_id": "fixture-order-desk-review",
+    "status": "illustrative",
+    "scope_id": "order-desk",
+    "submission": { "submission_id": "fixture-order-desk", "baseline_revision": "r7" },
+    "as_of": "2026-05-20T10:00:00Z",
+    "determinations": [
+      { "ref": "core-architecture-knowledge/RULE-006", "condition": "At least one threat is identified", "value": "true", "rationale": "The architecture lists two threats", "evidence": ["architecture.md#Threats"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-008", "condition": "The API contract is written in OpenAPI", "value": "true", "rationale": "The scanner API has an OpenAPI document", "evidence": ["api/scanner-api.json#/openapi"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-009", "condition": "The system publishes or consumes messages over at least one channel", "value": "false", "rationale": "The modules call each other in one process, and the order desk uses no broker", "evidence": ["architecture.md#Runtime view: confirming an order"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-012", "condition": "The decision is significant by the organization's own threshold", "value": "true", "rationale": "Both decisions change module boundaries", "evidence": ["decisions/ADR-0001-modular-monolith.md#Context"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-018", "condition": "The architecture description contains at least two views of the same system", "value": "true", "rationale": "It has a module, a runtime and a deployment view", "evidence": ["architecture.md#View comparison"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-022", "condition": "A call across the boundary can be retried by the caller, a client library or an intermediary", "value": "true", "rationale": "The scanner app repeats failed calls", "evidence": ["architecture.md#Interfaces"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-024", "condition": "A recovery time objective or a recovery point objective is declared", "value": "true", "rationale": "REQ-007 declares both", "evidence": ["requirements.md#After the loss of the main site"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-026", "condition": "The design has at least one performance requirement", "value": "true", "rationale": "REQ-005 and REQ-006 are performance requirements", "evidence": ["requirements.md#Confirming an order takes at most 800 ms"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-029", "condition": "The design uses at least one cache layer or materialized copy of data", "value": "false", "rationale": "The architecture states that there is none", "evidence": ["architecture.md#There is no cache and no materialized copy of data."], "decided_by": "fixture-lead" }
+    ]
+  },
+  "exceptions": [],
+  "assessment": {
+    "assessment_id": "fixture-order-desk-assessment",
+    "assessed_by": "fixture-assessor",
+    "assessed_at": "2026-05-20T13:00:00Z",
+    "rules": [
+      { "ref": "core-architecture-knowledge/RULE-006", "result": "pass", "rationale": "Both threats have a planned control, a passed test and a residual risk that the product owner accepted.", "evidence": ["architecture.md#Threats", "evidence/security-tests.md#Security tests"], "affected": ["DES-001"] },
+      { "ref": "core-architecture-knowledge/RULE-008", "result": "pass", "rationale": "The contract states specification edition 3.1.1 and API release 1.4.0 separately. Check CHK-004 was executed for r7.", "evidence": ["api/scanner-api.json#/openapi", "api/scanner-api.json#/info/version", "checks/openapi-edition.json#/result"] },
+      { "ref": "core-architecture-knowledge/RULE-012", "result": "pass", "rationale": "Both decision records give the context, the options with their price and the consequences, and name the design elements they affect.", "evidence": ["decisions/ADR-0001-modular-monolith.md#Options considered", "decisions/ADR-0001-modular-monolith.md#Consequences", "decisions/ADR-0002-billing-does-not-call-orders.md#Options considered", "decisions/ADR-0002-billing-does-not-call-orders.md#Consequences"], "affected": ["DES-001", "DES-002", "DES-003"] },
+      { "ref": "core-architecture-knowledge/RULE-018", "result": "pass", "rationale": "The three views were compared for r7. They name the same modules, and the one contradiction was resolved by ADR-0002.", "evidence": ["architecture.md#View comparison"], "affected": ["DES-001", "DES-002", "DES-003"] },
+      { "ref": "core-architecture-knowledge/RULE-022", "result": "pass", "rationale": "The scanner app is the only retry owner at the only external boundary and stops after three attempts.", "evidence": ["architecture.md#Interfaces"], "affected": ["DES-001"] },
+      { "ref": "core-architecture-knowledge/RULE-024", "result": "pass", "rationale": "A restore and a failover exercise for r7 met both objectives and included identity, keys, DNS and the bank as external dependency.", "evidence": ["evidence/restore-exercise.md#Restore", "evidence/restore-exercise.md#Failover", "evidence/restore-exercise.md#Included in both exercises"] },
+      { "ref": "core-architecture-knowledge/RULE-026", "result": "fail", "rationale": "REQ-005 is measurable, but REQ-006 names no metric, no threshold and no workload.", "evidence": ["requirements.md#Searching old orders must be fast."], "affected": ["REQ-006"], "recommendation": "Give REQ-006 a metric, a workload and a threshold that follows from what clerks need." }
+    ],
+    "decision_areas": [
+      { "ref": "core-architecture-knowledge/AREA-001", "observed": "OPT-002", "rationale": "One deployable application with three modules whose interfaces the build enforces.", "evidence": ["architecture.md#Module view", "decisions/ADR-0001-modular-monolith.md#Decision"] },
+      { "ref": "core-architecture-knowledge/AREA-003", "observed": "OPT-009", "rationale": "Each schema is written by one module only, and the others read through its interface.", "evidence": ["architecture.md#Module view"] },
+      { "ref": "core-architecture-knowledge/AREA-005", "observed": "OPT-016", "rationale": "Site B is kept ready and takes over after a failure. It serves no traffic before that.", "evidence": ["architecture.md#Deployment view"] }
+    ]
+  },
+  "dispositions": [
+    { "id": "DSP-001", "target": "core-architecture-knowledge/RULE-006", "decision": "confirmed", "reviewed_by": "fixture-reviewer", "reviewed_at": "2026-05-21T09:00:00Z", "rationale": "The controls and tests match the two threats, and I know of no other threat for this system." },
+    { "id": "DSP-002", "target": "core-architecture-knowledge/RULE-012", "decision": "confirmed", "reviewed_by": "fixture-reviewer", "reviewed_at": "2026-05-21T09:20:00Z", "rationale": "Both records are complete, and no other significant decision is missing." }
+  ],
+  "expected": {
+    "outcomes": {
+      "RULE-006": "pass", "RULE-008": "pass", "RULE-009": "not_applicable", "RULE-012": "pass", "RULE-018": "pass", "RULE-022": "pass",
+      "RULE-024": "pass", "RULE-026": "fail", "RULE-029": "not_applicable", "AREA-001": "pass", "AREA-003": "pass", "AREA-005": "pass"
+    },
+    "accepted": [],
+    "gate_when_approved": "pass",
+    "reasons_when_approved": {}
+  }
+}

@@ -63,11 +63,11 @@ Open tasks are not implemented, and nothing here is approved governance policy.
   status and the authentication boundary. The executor's assessment, dispositions and report schemas
   already cover frozen inputs, profile/catalog identity and version, structured findings,
   source/evidence references and gate results.
-- [ ] **Test fixtures:** add representative modular-monolith and microservices
-  architectures with a variety of profile selections, conditional applicability,
-  conflicts and exceptions. The executor's tests already cover insufficient evidence, an unapproved
-  profile, update invalidation, gate precedence and unknowns on a synthetic catalog, and the payments
-  example is a first, very small microservices submission.
+- [x] **Test fixtures:** done 2026-12-25. [Two synthetic architectures](tests/review-fixtures/README.md), a
+  modular monolith and a microservices system, with a shared organization profile, their own scopes,
+  conditional applicability, conflicts, an exception, missing evidence and a rejected result. The
+  expected outcomes are written by hand, and each topology passes under its own profile and fails under
+  the other one's.
 - [ ] **Packaging and validation:** increment plugin version, rebuild generated
   Claude/Codex plugin with `scripts/build_plugin.py`, run the full offline
   suite, and record actual results. Do not hand-edit generated `plugins/` files.

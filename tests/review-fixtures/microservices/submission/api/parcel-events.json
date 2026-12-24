@@ -1,0 +1,38 @@
+{
+  "asyncapi": "3.0.0",
+  "info": { "title": "Parcel events", "version": "1.2.0" },
+  "channels": {
+    "scan-recorded": {
+      "address": "scan-recorded",
+      "messages": {
+        "ScanRecorded": {
+          "payload": {
+            "type": "object",
+            "required": ["scan_id", "parcel_id", "depot", "scanned_at"],
+            "properties": {
+              "scan_id": { "type": "string" },
+              "parcel_id": { "type": "string" },
+              "depot": { "type": "string" },
+              "scanned_at": { "type": "string", "format": "date-time" }
+            }
+          }
+        }
+      }
+    },
+    "parcel-out-for-delivery": {
+      "address": "parcel-out-for-delivery",
+      "messages": {
+        "ParcelOutForDelivery": {
+          "payload": {
+            "type": "object",
+            "required": ["parcel_id", "delivery_id"],
+            "properties": {
+              "parcel_id": { "type": "string" },
+              "delivery_id": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
