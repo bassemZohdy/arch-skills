@@ -58,7 +58,7 @@ Do not treat event-driven communication as a competing alternative to microservi
 - `arch-evaluate` remains the independent deterministic DAP process-readiness evaluator under its current schema and rubric, not a replacement profile gate engine.
 - `arch-fitness` maps objective, automatable checks to rule IDs while separating planned checks from executed verification.
 
-An application-neutral result contract needs a frozen input identity, versioned profile/catalog/rules, applicability, source and evidence locators, rule outcomes, gate outcomes, human dispositions, unsupported/unavailable status and reproducible report identity. The executor's [report](design-review-executor-design.md#the-report) has all of these except an unsupported/unavailable status. That status, the request/result envelopes and the authentication boundary are *planned* work in [TODO.md](../TODO.md), and nothing here is a released API.
+An application-neutral result contract needs a frozen input identity, versioned profile/catalog/rules, applicability, source and evidence locators, rule outcomes, gate outcomes, human dispositions, unsupported/unavailable status and reproducible report identity. The executor's [report](design-review-executor-design.md#the-report) has all of these except an unsupported/unavailable status. The [consumer contract](review-consumer-contract.md) adds that status, one record per run and the authentication boundary. It is a proposal that no application uses yet, not a released API.
 
 ## Invariants
 

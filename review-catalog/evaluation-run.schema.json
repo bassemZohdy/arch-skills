@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:arch-skills:evaluation-run:schema:1.0.0",
+  "title": "Evaluation run record, schema 1.0.0 (proposal, not an approved standard)",
+  "description": "One record per call of the profile resolver or the design-review executor, as an application keeps it (docs/review-consumer-contract.md). The record is written as requested before the call and replaced once with the outcome. Only a completed evaluation has a gate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run_id", "operation", "status", "tool", "requested_at", "finished_at", "inputs", "output", "gate", "problems", "reason"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "run_id": { "$ref": "#/$defs/text" },
+    "operation": { "enum": ["resolve", "worksheet", "evaluate"] },
+    "status": { "enum": ["requested", "completed", "refused", "unavailable"] },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": { "id": { "$ref": "#/$defs/text" }, "version": { "$ref": "#/$defs/text" } }
+    },
+    "requested_at": { "$ref": "#/$defs/timestamp" },
+    "finished_at": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/timestamp" } ] },
+    "inputs": { "type": "array", "items": { "$ref": "#/$defs/input" } },
+    "output": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/output" } ] },
+    "gate": { "enum": [null, "pass", "fail", "needs_review"] },
+    "problems": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "reason": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/text" } ] }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "operation": { "const": "resolve" } }, "required": ["operation"] },
+      "then": {
+        "properties": {
+          "inputs": {
+            "items": { "properties": { "role": { "enum": ["organization_profile", "scoped_profile", "request", "catalog", "exceptions"] } } },
+            "allOf": [
+              { "contains": { "properties": { "role": { "const": "organization_profile" } }, "required": ["role"] }, "minContains": 1, "maxContains": 1 },
+              { "contains": { "properties": { "role": { "const": "request" } }, "required": ["role"] }, "minContains": 1, "maxContains": 1 },
+              { "contains": { "properties": { "role": { "const": "catalog" } }, "required": ["role"] }, "minContains": 1 },
+              { "contains": { "properties": { "role": { "const": "scoped_profile" } }, "required": ["role"] }, "minContains": 0, "maxContains": 1 },
+              { "contains": { "properties": { "role": { "const": "exceptions" } }, "required": ["role"] }, "minContains": 0, "maxContains": 1 }
+            ]
+          },
+          "output": { "anyOf": [ { "type": "null" }, { "properties": { "kind": { "const": "snapshot" } }, "required": ["kind"] } ] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "operation": { "const": "worksheet" } }, "required": ["operation"] },
+      "then": {
+        "properties": {
+          "inputs": {
+            "items": { "properties": { "role": { "const": "snapshot" } } },
+            "allOf": [ { "contains": { "properties": { "role": { "const": "snapshot" } }, "required": ["role"] }, "minContains": 1, "maxContains": 1 } ]
+          },
+          "output": { "anyOf": [ { "type": "null" }, { "properties": { "kind": { "const": "assessment" } }, "required": ["kind"] } ] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "operation": { "const": "evaluate" } }, "required": ["operation"] },
+      "then": {
+        "properties": {
+          "inputs": {
+            "items": { "properties": { "role": { "enum": ["snapshot", "submission", "assessment", "dispositions"] } } },
+            "allOf": [
+              { "contains": { "properties": { "role": { "const": "snapshot" } }, "required": ["role"] }, "minContains": 1, "maxContains": 1 },
+              { "contains": { "properties": { "role": { "const": "submission" } }, "required": ["role"] }, "minContains": 1, "maxContains": 1 },
+              { "contains": { "properties": { "role": { "const": "assessment" } }, "required": ["role"] }, "minContains": 1, "maxContains": 1 },
+              { "contains": { "properties": { "role": { "const": "dispositions" } }, "required": ["role"] }, "minContains": 0, "maxContains": 1 }
+            ]
+          },
+          "output": { "anyOf": [ { "type": "null" }, { "properties": { "kind": { "const": "report" } }, "required": ["kind"] } ] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "operation": { "const": "evaluate" }, "status": { "const": "completed" } }, "required": ["operation", "status"] },
+      "then": { "properties": { "gate": { "enum": ["pass", "fail", "needs_review"] } } },
+      "else": { "properties": { "gate": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "status": { "const": "requested" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "finished_at": { "type": "null" },
+          "output": { "type": "null" },
+          "problems": { "maxItems": 0 },
+          "reason": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "completed" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "finished_at": { "$ref": "#/$defs/timestamp" },
+          "output": { "$ref": "#/$defs/output" },
+          "problems": { "maxItems": 0 },
+          "reason": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "refused" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "finished_at": { "$ref": "#/$defs/timestamp" },
+          "output": { "type": "null" },
+          "gate": { "type": "null" },
+          "problems": { "minItems": 1 },
+          "reason": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "unavailable" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "finished_at": { "$ref": "#/$defs/timestamp" },
+          "output": { "type": "null" },
+          "gate": { "type": "null" },
+          "problems": { "maxItems": 0 },
+          "reason": { "$ref": "#/$defs/text" }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "timestamp": {
+      "description": "RFC 3339 date-time with seconds and an explicit offset.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "input": {
+      "description": "A document or submission that the call read. content_hash is the content hash of the document, or the baseline_hash of a submission.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "id", "content_hash"],
+      "properties": {
+        "role": { "enum": ["organization_profile", "scoped_profile", "request", "catalog", "exceptions", "snapshot", "submission", "assessment", "dispositions"] },
+        "id": { "$ref": "#/$defs/text" },
+        "content_hash": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "output": {
+      "description": "The document the call wrote. The kind follows the operation: resolve writes a snapshot, worksheet an assessment, evaluate a report.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": { "enum": ["snapshot", "assessment", "report"] },
+        "id": { "$ref": "#/$defs/sha256" }
+      }
+    }
+  }
+}

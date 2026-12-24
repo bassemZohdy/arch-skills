@@ -37,6 +37,7 @@ Schema 1.1.0 adds optional `relationships` between sources (`remedied_by` from a
 - `rule-checks.schema.json` and `checks/core.checks.json`: what an [automated check](#checks-for-automatable-rules) can look at for each automatable rule of the core catalog, status `proposed`.
 - `evaluation-profile.schema.json`, `evaluation-snapshot.schema.json` (version 1.1.0), `evaluation-exceptions.schema.json`, `evaluation-request.schema.json` (version 1.0.0): the contracts of the profile resolver.
 - `evaluation-assessment.schema.json`, `evaluation-dispositions.schema.json`, `evaluation-report.schema.json`: the contracts of the design-review executor, version 1.0.0.
+- `evaluation-run.schema.json`: the record an application keeps for each call, version 1.0.0. See the [consumer contract](../docs/review-consumer-contract.md).
 - `examples/organization.profile.json`, `examples/payments.*.json` and `examples/payments-submission/`: one illustrative review from the profiles to the report, with the exact snapshot and report it must produce.
 
 ## The core catalog

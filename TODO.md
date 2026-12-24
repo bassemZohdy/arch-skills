@@ -60,10 +60,10 @@ Open tasks are not implemented, and nothing here is approved governance policy.
   [12 checks](review-catalog/README.md#checks-for-automatable-rules) cover the 9 automatable rules of the core
   catalog, each marked as a document, static source or runtime check. The file is a plan without results:
   only the output file of a check that ran can be cited as evidence. The other 33 rules stay with a person.
-- [ ] **Consumer API contracts:** specify app-neutral request/result envelopes, an unavailable
-  status and the authentication boundary. The executor's assessment, dispositions and report schemas
-  already cover frozen inputs, profile/catalog identity and version, structured findings,
-  source/evidence references and gate results.
+- [x] **Consumer API contracts:** done 2026-12-25 as a proposal. The
+  [consumer contract](docs/review-consumer-contract.md) specifies how an application calls the tools, one
+  record per run with the status `requested`, `completed`, `refused` or `unavailable`, and which identity
+  fields the application has to set itself. No application uses it yet.
 - [x] **Test fixtures:** done 2026-12-25. [Two synthetic architectures](tests/review-fixtures/README.md), a
   modular monolith and a microservices system, with a shared organization profile, their own scopes,
   conditional applicability, conflicts, an exception, missing evidence and a rejected result. The
