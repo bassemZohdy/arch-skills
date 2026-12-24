@@ -179,7 +179,7 @@
     "ruleEntry": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["ref", "statement", "criterion_ref", "source_refs", "target_hash", "enforcement", "severity", "applicability", "outcome", "basis", "accepted", "assessment", "assessment_hash", "evidence_not_found", "exception", "human_review"],
+      "required": ["ref", "statement", "criterion_ref", "source_refs", "target_hash", "enforcement", "severity", "applicability", "applicability_evidence_not_found", "outcome", "basis", "accepted", "assessment", "assessment_hash", "evidence_not_found", "exception", "human_review"],
       "properties": {
         "ref": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/RULE-[0-9]{3,}$" },
         "statement": { "$ref": "#/$defs/text" },
@@ -189,6 +189,10 @@
         "enforcement": { "enum": ["mandatory", "advisory"] },
         "severity": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/severity" } ] },
         "applicability": { "enum": ["applicable", "not_applicable", "undetermined"] },
+        "applicability_evidence_not_found": {
+          "description": "Evidence texts of the authorized \"false\" answers that make this rule not applicable and that the submitted files do not contain. Informational: it changes no outcome or gate result.",
+          "$ref": "#/$defs/locators"
+        },
         "outcome": { "enum": ["pass", "fail", "unknown", "not_applicable"] },
         "basis": { "enum": ["not_applicable", "applicability_undetermined", "not_assessed", "assessment_outdated", "assessed_unknown", "evidence_not_found", "review_rejected", "assessed"] },
         "accepted": { "type": "boolean" },

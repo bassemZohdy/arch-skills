@@ -127,11 +127,12 @@
       "version": "1.0.0"
     }
   },
-  "report_id": "10bde9dcce5e898cd1796f372093dc06dd1c0a2a67ee3404e9755b1390259aa9",
+  "report_id": "06bfedea5e1125744f5275b89c881d988a36ede9740d886129c1b633cc1c3d91",
   "rules": [
     {
       "accepted": false,
       "applicability": "applicable",
+      "applicability_evidence_not_found": [],
       "assessment": {
         "affected": [
           "payment-service"
@@ -175,6 +176,7 @@
     {
       "accepted": true,
       "applicability": "applicable",
+      "applicability_evidence_not_found": [],
       "assessment": {
         "affected": [
           "payment-service",
@@ -230,6 +232,7 @@
     {
       "accepted": false,
       "applicability": "undetermined",
+      "applicability_evidence_not_found": [],
       "assessment": {
         "affected": [],
         "evidence": [

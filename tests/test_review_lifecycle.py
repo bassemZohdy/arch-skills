@@ -106,7 +106,10 @@ def decision_problems(before, after):
 
     Every record accepted in the earlier submission must still exist and may differ only in its "- Status:" line.
     A record whose new status says "Superseded by" a successor must be named in that successor's "- Supersedes:"
-    line, and every predecessor named by a new record must exist in the earlier submission.
+    line, and the successor must be accepted. A successor that is only proposed is a problem too, because the old
+    record stays in force until the new one is accepted. An accepted record that supersedes an earlier one must be
+    named by that one, and every predecessor named by a new record must exist in the earlier submission. A proposed
+    record may name a predecessor without the predecessor naming it back.
 
     Args:
         before: The earlier submission's files, as a mapping from relative path to bytes.
@@ -126,13 +129,15 @@ def decision_problems(before, after):
         if STATUS_LINE.sub("", text) != STATUS_LINE.sub("", new[identifier]):
             problems.append(f"{identifier} was changed beyond its status line")
         successor = _successor_of(new[identifier])
-        if successor and identifier not in _supersedes(new.get(successor, "")):
+        if successor and successor in new and not ACCEPTED.search(new[successor]):
+            problems.append(f"{identifier} names {successor} as its successor, which is not accepted")
+        elif successor and identifier not in _supersedes(new.get(successor, "")):
             problems.append(f"{identifier} names {successor} as its successor, which does not supersede it")
     for identifier, text in sorted(new.items()):
         for predecessor in _supersedes(text):
             if predecessor not in old:
                 problems.append(f"{identifier} supersedes {predecessor}, which is not in the earlier submission")
-            elif _successor_of(new.get(predecessor, "")) != identifier:
+            elif ACCEPTED.search(text) and _successor_of(new.get(predecessor, "")) != identifier:
                 problems.append(f"{predecessor} does not name {identifier} as its successor")
     return problems
 
@@ -339,6 +344,36 @@ class DecisionRecordTest(LifecycleTest):
         self.assertEqual(_status(new["ADR-0002"]),
                          "Superseded by ADR-0003 on 2026-06-10. Accepted on 2026-04-21 by the lead architect")
 
+    def test_a_proposed_successor_needs_no_naming_by_the_old_record(self):
+        """With ADR-0003 only proposed and ADR-0002 unchanged, the old record stays in force and nothing is wrong."""
+        after = dict(self.second["files"])
+        key = next(path for path in after if path.endswith("ADR-0002-billing-does-not-call-orders.md"))
+        after[key] = self.first["files"][key]
+        after[self._adr_3_key(after)] = after[self._adr_3_key(after)].replace(
+            b"- Status: Accepted on 2026-06-10", b"- Status: Proposed on 2026-06-10")
+        self.assertEqual(decision_problems(self.first["files"], after), [])
+
+    def test_old_record_that_names_a_proposed_successor_is_a_problem(self):
+        """ADR-0002 says it is superseded by ADR-0003, which is only proposed: exactly that problem is reported."""
+        after = dict(self.second["files"])
+        after[self._adr_3_key(after)] = after[self._adr_3_key(after)].replace(
+            b"- Status: Accepted on 2026-06-10", b"- Status: Proposed on 2026-06-10")
+        self.assertEqual(decision_problems(self.first["files"], after),
+                         ["ADR-0002 names ADR-0003 as its successor, which is not accepted"])
+
+    def test_accepted_successor_that_the_old_record_does_not_name_is_still_a_problem(self):
+        """ADR-0003 is accepted, but ADR-0002 is unchanged: the existing problem is reported, and only that one."""
+        after = dict(self.second["files"])
+        key = next(path for path in after if path.endswith("ADR-0002-billing-does-not-call-orders.md"))
+        after[key] = self.first["files"][key]
+        self.assertEqual(decision_problems(self.first["files"], after),
+                         ["ADR-0002 does not name ADR-0003 as its successor"])
+
+    @staticmethod
+    def _adr_3_key(files):
+        """Return the path of the ADR-0003 record in a submission."""
+        return next(path for path in files if path.endswith("ADR-0003-orders-reports-address-changes.md"))
+
     def test_helper_notices_a_supersession_that_the_old_record_does_not_name(self):
         """The helper reports a new record that supersedes an old one whose status still says Accepted."""
         after = dict(self.second["files"])
@@ -474,6 +509,32 @@ class NothingCarriedOverTest(LifecycleTest):
         documents["dispositions"] = approve(self.first)["dispositions"]
         _, report = review(documents)
         self.assertEqual(report["gate"]["result"], "needs_review")
+
+
+class ReplayedApplicabilityTest(LifecycleTest):
+    """An applicability answer given for the first design, replayed on the second, can cite text that is gone."""
+
+    def replayed_report(self):
+        """Return the report of the second submission with the first request's answers, in memory only."""
+        documents = copy.deepcopy(self.second)
+        documents["request"]["determinations"] = copy.deepcopy(self.first["request"]["determinations"])
+        return review(documents)[1]
+
+    def test_replayed_answer_lists_exactly_the_rule_whose_quote_is_gone(self):
+        """RULE-029 keeps its not_applicable outcome, and its cited sentence is listed as not in the submission."""
+        report = self.replayed_report()
+        listed = {short(entry["ref"]): entry["applicability_evidence_not_found"]
+                  for entry in report["rules"] if entry["applicability_evidence_not_found"]}
+        self.assertEqual(sorted(listed), ["RULE-029"])
+        self.assertEqual(listed["RULE-029"], ["architecture.md#There is no cache and no materialized copy of data."])
+        self.assertEqual(outcomes(report)["RULE-029"], "not_applicable")
+
+    def test_second_review_as_written_lists_nothing(self):
+        """Neither review of the order desk as written lists an applicability evidence text."""
+        for report in (self.first_report, self.second_report):
+            with self.subTest(report=report["report_id"]):
+                for entry in report["rules"]:
+                    self.assertEqual(entry["applicability_evidence_not_found"], [], entry["ref"])
 
 
 class NoCopyTest(unittest.TestCase):

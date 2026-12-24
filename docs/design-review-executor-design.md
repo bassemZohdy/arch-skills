@@ -176,7 +176,9 @@ The exit code of `evaluate` follows the gate, so a script cannot mistake a block
 - Names and hashes are claims and tamper checks, not identity. The consuming application authenticates people,
   takes dispositions from its own records, and keeps submitter, assessor and reviewer apart. The report names the
   assessor and the reviewers, but the executor cannot tell whether one of them is the submitter.
-- Applicability evidence in the request is free text. The executor does not look it up.
+- The evidence of an applicability answer is free text and may lie outside the submission, so it changes no outcome.
+  When an answer switches a rule off and its evidence is not in the submission, the report says so
+  (`applicability_evidence_not_found`). An answer from an earlier review may quote a sentence that is gone.
 - One changed file invalidates the whole assessment, including results whose evidence did not change.
 - Exceptions are judged at the snapshot's `as_of`, not when the executor runs.
 - It covers the profile's rules only. Other design findings stay in the report of `arch-review`.

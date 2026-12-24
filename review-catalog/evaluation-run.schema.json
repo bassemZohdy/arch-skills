@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:arch-skills:evaluation-run:schema:1.0.0",
   "title": "Evaluation run record, schema 1.0.0 (proposal, not an approved standard)",
-  "description": "One record per call of the profile resolver or the design-review executor, as an application keeps it (docs/review-consumer-contract.md). The record is written as requested before the call and replaced once with the outcome. Only a completed evaluation has a gate.",
+  "description": "One record per call of the profile resolver or the design-review executor, as an application keeps it (docs/review-consumer-contract.md in the source repository). The record is written as requested before the call and replaced once with the outcome. Only a completed evaluation has a gate.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "run_id", "operation", "status", "tool", "requested_at", "finished_at", "inputs", "output", "gate", "problems", "reason"],

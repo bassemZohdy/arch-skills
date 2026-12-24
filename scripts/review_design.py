@@ -10,7 +10,9 @@ Exit codes: 0 pass (and success of the other commands), 1 refused or unreadable,
 4 needs_review. A refusal writes no file. The design is in the source repository:
 docs/design-review-executor-design.md.
 The script judges no rule. It checks that evidence exists in the submitted files, that every result belongs to
-this submission and this rule wording, and it computes the outcome and the gate the same way every time.
+this submission and this rule wording, and it computes the outcome and the gate the same way every time. For a
+rule that is not applicable it also lists the evidence of its authorized "false" answers that the files do not
+contain. That list only informs the reader and never changes an outcome or the gate.
 """
 from __future__ import annotations
 
@@ -350,10 +352,10 @@ def _stage_three(in_effect):
             for target, records in sorted(in_effect.items()) if len(records) > 1]
 
 
-def _evidence_not_found(files, entry):
-    """Return the locators of a submitted entry that the submitted files do not contain."""
+def _missing_locators(files, locators):
+    """Return, in order, the locators that the submitted files do not contain."""
     missing = []
-    for locator in entry["evidence"]:
+    for locator in locators:
         try:
             found = bool(resolve_locator(files, locator))
         except (ValueError, RecursionError):
@@ -361,6 +363,28 @@ def _evidence_not_found(files, entry):
         if not found:
             missing.append(locator)
     return missing
+
+
+def _evidence_not_found(files, entry):
+    """Return the locators of a submitted entry that the submitted files do not contain."""
+    return _missing_locators(files, entry["evidence"])
+
+
+def _applicability_evidence_not_found(files, selection):
+    """Return the evidence texts of the answers that make a rule not applicable and that the files do not contain.
+
+    Only the "false" answers that the resolver counts are considered: those of an authorized person. The texts keep
+    the snapshot's order and each text appears once. This is information for the reader: it changes no outcome,
+    basis, human review or gate result.
+    """
+    if selection["applicability"] != NOT_APPLICABLE:
+        return []
+    texts = []
+    for condition in selection["conditions"]:
+        answer = condition["determination"]
+        if answer and answer["value"] == "false" and answer["authorized"]:
+            texts += answer["evidence"]
+    return _missing_locators(files, list(dict.fromkeys(texts)))
 
 
 def _observed_or_result(kind, entry):
@@ -445,6 +469,7 @@ def _entry_report(selection, kind, entry, context):
     }
     if kind == "rule":
         record.update(_rule_fields(selection, definition))
+        record["applicability_evidence_not_found"] = _applicability_evidence_not_found(context["files"], selection)
     else:
         record.update({"title": definition["title"], "target_hash": selection["target_hash"],
                        "expected": selection["expected"]})
@@ -692,19 +717,24 @@ def _command_evaluate(args):
     report = evaluate(snapshot, assessment, files, dispositions)
     write_new_file(output, render(report))
     emit(sys.stdout, f"WROTE {output} report_id {report['report_id']}")
-    _print_gate(report["gate"])
+    _print_summary(report)
     return EXIT_CODES[report["gate"]["result"]]
 
 
-def _print_gate(gate_object):
-    """Print the gate result, one line per reason, and the refs that an exception accepts."""
+def _print_summary(report):
+    """Print the gate, the date the report is judged at, each reason, the exceptions and the unsupported evidence."""
+    gate_object = report["gate"]
     emit(sys.stdout, f"GATE {gate_object['result']}")
+    emit(sys.stdout, f"AS OF {report['as_of']}")
     for item in gate_object["reasons"]:
         severity = f" ({item['severity']})" if item["severity"] else ""
         refs = f": {', '.join(item['refs'])}" if item["refs"] else ""
         emit(sys.stdout, f"- {item['effect']}: {item['code']}{severity}{refs}")
     if gate_object["accepted_exceptions"]:
         emit(sys.stdout, f"ACCEPTED BY EXCEPTION: {', '.join(gate_object['accepted_exceptions'])}")
+    unsupported = [entry["ref"] for entry in report["rules"] if entry["applicability_evidence_not_found"]]
+    if unsupported:
+        emit(sys.stdout, f"NOT APPLICABLE, BUT ITS EVIDENCE IS NOT IN THE SUBMISSION: {', '.join(unsupported)}")
 
 
 def _command_verify(args):

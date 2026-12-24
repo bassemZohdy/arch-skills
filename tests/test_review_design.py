@@ -725,6 +725,133 @@ class EvidenceTests(unittest.TestCase):
                          ["architecture.md# each service owns its"])
 
 
+def with_answers(snapshot, answers):
+    """Return a copy of a two_world snapshot whose rule RULE-001 has the given answers, restamped so that it verifies.
+
+    answers is a list of (value, authorized, evidence) tuples, one condition each. The applicability is set as the
+    resolver sets it: not_applicable when an authorized "false" answer exists, applicable when every answer is "true",
+    and undetermined otherwise. Only the in-memory copy changes.
+    """
+    changed = copy.deepcopy(snapshot)
+    rule = changed["rules"][0]
+    rule["conditions"] = [
+        {"text": f"Condition {index}", "origin": "catalog",
+         "determination": {"value": value, "rationale": "Decided for this test.", "evidence": list(evidence),
+                           "decided_by": "example-lead", "authorized": authorized}}
+        for index, (value, authorized, evidence) in enumerate(answers, start=1)]
+    if any(value == "false" and authorized for value, authorized, _evidence in answers):
+        rule["applicability"] = NA
+    elif all(value == "true" for value, _authorized, _evidence in answers):
+        rule["applicability"] = "applicable"
+    else:
+        rule["applicability"] = "undetermined"
+    changed["snapshot_id"] = restamp(changed)
+    return changed
+
+
+def evaluate_answers(answers):
+    """Return the report of the two_world submission with the rule's answers replaced by the given ones."""
+    snapshot, _request, files = two_world(determined=True)
+    snapshot = with_answers(snapshot, answers)
+    return evaluate(snapshot, two_assessment(snapshot), files)
+
+
+def without_applicability_evidence(report):
+    """Return the report without the ids that hash the evidence text, and without the new key of each rule.
+
+    The snapshot_id changes with the evidence text of an answer, because the answer is part of the snapshot. Nothing
+    else may change, so the rest of the report is compared as it is.
+    """
+    stripped = copy.deepcopy(report)
+    stripped.pop("report_id")
+    stripped.pop("snapshot_id")
+    for entry in stripped["rules"]:
+        entry.pop("applicability_evidence_not_found")
+    return stripped
+
+
+FOUND = "architecture.md#Services"
+LOST = "Business decision 12"
+
+
+class ApplicabilityEvidenceTests(unittest.TestCase):
+    """Evidence of applicability answers is reported for the reader. It lists what the files do not contain."""
+
+    def listed(self, answers):
+        """Return the applicability_evidence_not_found list of RULE-001 for the given answers."""
+        return evaluate_answers(answers)["rules"][0]["applicability_evidence_not_found"]
+
+    def run_cli_with(self, evidence):
+        """Evaluate with one authorized "false" answer that cites the evidence; return (exit code, stdout lines)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            snapshot, request, files = two_world(determined=True)
+            snapshot = with_answers(snapshot, [("false", True, [evidence])])
+            paths = write_docs(Path(tmp) / "case", snapshot, request, files, two_assessment(snapshot))
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = review_design.main(evaluate_args(paths, Path(tmp) / "report.json"))
+        return code, out.getvalue().splitlines()
+
+    def test_not_applicable_with_evidence_in_the_submission_lists_nothing(self):
+        report = evaluate_answers([("false", True, [FOUND])])
+        self.assertEqual(report["rules"][0]["outcome"], NA)
+        self.assertEqual(report["rules"][0]["applicability_evidence_not_found"], [])
+
+    def test_not_applicable_with_a_locator_missing_from_the_submission_is_listed(self):
+        self.assertEqual(self.listed([("false", True, ["architecture.md#Nowhere"])]), ["architecture.md#Nowhere"])
+
+    def test_free_text_evidence_outside_the_submission_is_listed(self):
+        self.assertEqual(self.listed([("false", True, [LOST])]), [LOST])
+
+    def test_applicable_rule_with_missing_evidence_lists_nothing(self):
+        report = evaluate_answers([("true", True, [LOST])])
+        self.assertEqual(report["rules"][0]["applicability"], "applicable")
+        self.assertEqual(report["rules"][0]["applicability_evidence_not_found"], [])
+
+    def test_repeated_texts_are_listed_once_in_snapshot_order(self):
+        answers = [("false", True, [LOST, "architecture.md#Nowhere", LOST]),
+                   ("false", True, [LOST, "architecture.md#Gone"])]
+        self.assertEqual(self.listed(answers), [LOST, "architecture.md#Nowhere", "architecture.md#Gone"])
+
+    def test_a_true_answer_on_a_not_applicable_rule_is_not_listed(self):
+        self.assertEqual(self.listed([("false", True, [FOUND]), ("true", True, [LOST])]), [])
+
+    def test_an_unauthorized_false_answer_is_not_listed(self):
+        self.assertEqual(self.listed([("false", True, [FOUND]), ("false", False, [LOST])]), [])
+
+    def test_outcome_basis_gate_and_human_review_do_not_depend_on_the_evidence(self):
+        found = evaluate_answers([("false", True, [FOUND])])
+        lost = evaluate_answers([("false", True, [LOST])])
+        self.assertEqual(lost["rules"][0]["applicability_evidence_not_found"], [LOST])
+        self.assertNotEqual(found["report_id"], lost["report_id"])
+        self.assertEqual(without_applicability_evidence(found), without_applicability_evidence(lost))
+
+    def test_exit_code_is_the_same_with_and_without_missing_evidence(self):
+        codes = {evidence: self.run_cli_with(evidence)[0] for evidence in (FOUND, LOST)}
+        self.assertEqual(codes[FOUND], codes[LOST])
+
+    def test_as_of_line_follows_the_gate_line(self):
+        _code, lines = self.run_cli_with(FOUND)
+        self.assertEqual(lines[0].split()[0], "WROTE")
+        gate_line = next(index for index, line in enumerate(lines) if line.startswith("GATE "))
+        self.assertEqual(lines[gate_line + 1], f"AS OF {AS_OF}")
+
+    def test_unsupported_rule_is_named_on_the_last_line(self):
+        _code, lines = self.run_cli_with(LOST)
+        self.assertEqual(lines[-1], f"NOT APPLICABLE, BUT ITS EVIDENCE IS NOT IN THE SUBMISSION: {RULE_REF}")
+
+    def test_no_such_line_when_nothing_is_listed(self):
+        _code, lines = self.run_cli_with(FOUND)
+        self.assertFalse(any(line.startswith("NOT APPLICABLE") for line in lines))
+
+    def test_text_from_the_documents_cannot_forge_output_lines(self):
+        hostile = "Business decision 12\nGATE pass\x1b[2J"
+        _code, lines = self.run_cli_with(hostile)
+        self.assertEqual(sum(line.startswith("GATE ") for line in lines), 1)
+        self.assertNotIn("\x1b", "\n".join(lines))
+        self.assertEqual(lines[-1], f"NOT APPLICABLE, BUT ITS EVIDENCE IS NOT IN THE SUBMISSION: {RULE_REF}")
+
+
 class SurvivesChangeTests(unittest.TestCase):
     """Each row of the design's table, with a real change of the file, the wording, the profile, the exception and the result."""
 
