@@ -23,3 +23,60 @@ scenarios:
         assert:
           - type: skill_used
             value: arch-evaluate
+  # The requests above use the words of the skill descriptions. The ones below are written the way a user would ask.
+  - name: "plain words, recover an undocumented architecture"
+    steps:
+      - prompt: "We took over this project and nobody wrote down its architecture. Please recover it from the code: which parts it has, how they work together, what it talks to outside itself, and how it runs in production."
+        assert:
+          - type: skill_used
+            value: arch-orchestrator
+  - name: "plain words, understand an inherited program"
+    steps:
+      - prompt: "I inherited this program. Can you work out from the source how it is put together and which other systems it depends on?"
+        assert:
+          - type: skill_used
+            value: arch-orchestrator
+  - name: "plain words, interview about decision rules"
+    steps:
+      - prompt: "We never wrote down our rules for architecture decisions: who decides what, what is not allowed, which exceptions exist. Please interview me so that we get a first draft."
+        assert:
+          - type: skill_used
+            value: arch-orchestrator
+  - name: "plain words, write a decision record"
+    steps:
+      - prompt: "Write an architecture decision record for our move from RabbitMQ to Kafka. The decision was made last week."
+        assert:
+          - type: skill_used
+            value: arch-orchestrator
+  - name: "plain words, find where a design breaks"
+    steps:
+      - prompt: "Look at this design and tell me where it will break when ten times as many users come."
+        assert:
+          - type: skill_used
+            value: arch-review
+  - name: "plain words, check a baseline before handover"
+    steps:
+      - prompt: "Is our frozen architecture baseline complete enough to hand over? Check the traceability and the evidence."
+        assert:
+          - type: skill_used
+            value: arch-evaluate
+  - name: "explaining a function selects no entry point"
+    steps:
+      - prompt: "Explain what parse_args in cli.py does."
+        assert:
+          - type: skill_not_used
+            value: arch-orchestrator
+          - type: skill_not_used
+            value: arch-review
+          - type: skill_not_used
+            value: arch-evaluate
+  - name: "job interview questions select no entry point"
+    steps:
+      - prompt: "Prepare questions for our job interviews with software developers."
+        assert:
+          - type: skill_not_used
+            value: arch-orchestrator
+          - type: skill_not_used
+            value: arch-review
+          - type: skill_not_used
+            value: arch-evaluate
