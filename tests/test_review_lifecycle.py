@@ -31,7 +31,7 @@ from review_design import ReviewError, evaluate  # noqa: E402
 import review_fixture  # noqa: E402
 from review_fixture import (  # noqa: E402
     FIXTURES, ORDER_DESK, accepted, approve, entry_of, load, load_create, load_update, outcomes, reasons, review,
-    short, snapshot_of,
+    short, snapshot_of, stamp,
 )
 
 CORE_CATALOG = ROOT / "review-catalog" / "catalogs" / "core.catalog.json"
@@ -47,6 +47,8 @@ SUPERSEDES_LINE = re.compile(r"^- Supersedes:(.*)$", re.M)
 ADR_ID = re.compile(r"ADR-\d+")
 SUPERSEDED_BY = re.compile(r"Superseded by (ADR-\d+)")
 FIXTURE_DIR = FIXTURES / ORDER_DESK
+WORKFLOW = COMMAND_DOCS[0]
+EXAMPLE_BLOCK = re.compile(r"^```markdown[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
 
 
 def target_hashes(snapshot):
@@ -215,6 +217,38 @@ def parse_command(words):
 def _normalized(text):
     """Return the text with every run of whitespace replaced by one space."""
     return " ".join(text.split())
+
+
+def example_section(text):
+    """Return the workflow's example section, from its "### Example" heading to the next "## " heading."""
+    start = text.index("### Example")
+    return text[start:text.index("\n## ", start)]
+
+
+def example_rules(section):
+    """Return (rule id, condition, earlier answer, new request) for each table row of the example that names a rule."""
+    rows = []
+    for line in section.splitlines():
+        if line.startswith("| RULE-"):
+            first, earlier, new = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            identifier, _, condition = first.partition(": ")
+            rows.append((identifier, condition, earlier.split("`")[1], new))
+    return rows
+
+
+def example_files(section):
+    """Return {path: what happens to it} for the rows of the example's file table, without the backticks."""
+    rows = {}
+    for line in section.splitlines():
+        if line.startswith("| `"):
+            path, what = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            rows[path.strip("`")] = what
+    return rows
+
+
+def example_prose(section):
+    """Return the text of the example outside its tables and its markdown block, as one line."""
+    return " ".join(line for line in EXAMPLE_BLOCK.sub("", section).splitlines() if not line.startswith("|"))
 
 
 class LifecycleTest(unittest.TestCase):
@@ -535,6 +569,99 @@ class ReplayedApplicabilityTest(LifecycleTest):
             with self.subTest(report=report["report_id"]):
                 for entry in report["rules"]:
                     self.assertEqual(entry["applicability_evidence_not_found"], [], entry["ref"])
+
+
+class WorkflowExampleTest(unittest.TestCase):
+    """Check that the worked example of the update section agrees with the core catalog and the record rules."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.section = example_section(WORKFLOW.read_text(encoding="utf-8"))
+        cls.files = example_files(cls.section)
+        cls.old_path = next(p for p, what in cls.files.items() if what.startswith("Unchanged") and "decisions/" in p)
+        cls.new_path = next(p for p, what in cls.files.items() if what.startswith("New") and "decisions/" in p)
+        cls.old_id = ADR_ID.search(Path(cls.old_path).name).group(0)
+        cls.new_id = ADR_ID.search(Path(cls.new_path).name).group(0)
+        cls.new_text = EXAMPLE_BLOCK.search(cls.section).group(1)
+
+    def test_every_example_row_quotes_a_core_condition_and_its_answer_decides_the_column(self):
+        """Each row names a core rule and one of its conditions word for word; true is Kept, false is Left out."""
+        rows = example_rules(self.section)
+        self.assertGreaterEqual(len(rows), 2)
+        catalog = {rule["id"]: rule for rule in load_json(CORE_CATALOG)["rules"]}
+        for identifier, condition, answer, new_request in rows:
+            with self.subTest(rule=identifier):
+                self.assertIn(condition, catalog[identifier]["applicability"]["conditions"])
+                self.assertTrue(new_request.startswith({"true": "Kept", "false": "Left out"}[answer]))
+        self.assertEqual({answer for _, _, answer, _ in rows}, {"true", "false"})
+
+    def test_new_record_beside_the_unchanged_accepted_record_has_no_problem(self):
+        """The example's new record, next to the unchanged accepted record, gives no problem and supersedes it."""
+        old_text = f"# {self.old_id}: Partners sign in with client certificates\n\n" \
+                   "- Status: Accepted on 2026-04-01 by the lead architect\n"
+        before = {self.old_path: old_text.encode("utf-8")}
+        after = {self.old_path: before[self.old_path], self.new_path: self.new_text.encode("utf-8")}
+        self.assertEqual(decision_problems(before, after), [])
+        record = _records(after)[self.new_id]
+        self.assertTrue(_status(record).startswith("Proposed"))
+        self.assertEqual(_supersedes(record), [self.old_id])
+
+    def test_old_record_is_the_one_the_prose_calls_accepted_and_in_force(self):
+        """The old record's ADR id appears in the example's prose, once where it says accepted and once in force."""
+        sentences = re.split(r"(?<=\.) ", example_prose(self.section))
+        for word in ("accepted", "in force"):
+            with self.subTest(word=word):
+                self.assertTrue(any(self.old_id in sentence and word in sentence for sentence in sentences))
+
+
+class LeftOutAnswerTest(LifecycleTest):
+    """Check that a left-out answer makes its rule unknown, and that a kept answer keeps its rule in force."""
+
+    @staticmethod
+    def _with_result(documents, identifier, result):
+        """Return a copy of the documents in which one rule of the second assessment has the given result."""
+        changed = copy.deepcopy(documents)
+        entry = next(e for e in changed["assessment"]["rules"] if short(e["ref"]) == identifier)
+        entry["result"] = result
+        return stamp(changed)
+
+    @staticmethod
+    def _without_answer(documents, identifier):
+        """Return a copy of the documents in which the request gives no answer for one rule."""
+        changed = copy.deepcopy(documents)
+        changed["request"]["determinations"] = [a for a in changed["request"]["determinations"]
+                                                if short(a["ref"]) != identifier]
+        return stamp(changed)
+
+    def test_left_out_true_answer_hides_a_recorded_failure(self):
+        """Without the answer of RULE-018 its recorded failure is unknown, and the gate no longer names it as failed."""
+        failing = self._with_result(self.second, "RULE-018", "fail")
+        _, with_answer = review(failing)
+        self.assertEqual(outcomes(with_answer)["RULE-018"], "fail")
+        self.assertIn("RULE-018", reasons(with_answer)["mandatory_failed"])
+        _, left_out = review(self._without_answer(failing, "RULE-018"))
+        self.assertEqual(outcomes(left_out)["RULE-018"], "unknown")
+        self.assertEqual(entry_of(left_out, "RULE-018")["basis"], "applicability_undetermined")
+        self.assertNotIn("RULE-018", reasons(left_out).get("mandatory_failed", []))
+
+    def test_rule_without_answer_is_unknown_whatever_is_recorded(self):
+        """RULE-029 without an answer is unknown with a recorded pass, fail or unknown, and its basis says why."""
+        left_out = self._without_answer(self.second, "RULE-029")
+        for result in ("pass", "fail", "unknown"):
+            with self.subTest(result=result):
+                _, report = review(self._with_result(left_out, "RULE-029", result))
+                self.assertEqual(outcomes(report)["RULE-029"], "unknown")
+                self.assertEqual(entry_of(report, "RULE-029")["basis"], "applicability_undetermined")
+
+    def test_kept_true_answer_with_a_gone_citation_keeps_its_rule_in_force(self):
+        """A true answer whose cited place is gone keeps RULE-018 applicable, with the same outcomes and no listing."""
+        changed = copy.deepcopy(self.second)
+        answer = next(a for a in changed["request"]["determinations"] if short(a["ref"]) == "RULE-018")
+        answer["evidence"] = ["architecture.md#A place that the submission no longer has"]
+        _, report = review(stamp(changed))
+        self.assertEqual(outcomes(report), outcomes(self.second_report))
+        self.assertEqual(entry_of(report, "RULE-018")["applicability"], "applicable")
+        self.assertEqual(entry_of(report, "RULE-018")["applicability_evidence_not_found"], [])
 
 
 class NoCopyTest(unittest.TestCase):
