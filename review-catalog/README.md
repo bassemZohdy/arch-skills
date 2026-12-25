@@ -161,7 +161,7 @@ Tests: `python -m unittest discover -s tests -p "test_review_profile.py"`.
 - The exit code follows the gate: 0 `pass`, 3 `fail`, 4 `needs_review`. A refusal is 1 and a usage error is 2. A refusal writes no file.
 - `--dispositions` is optional. Take them from the application's own records, not from the assessor: the script cannot check who wrote them.
 - Evidence locators have the [DAP format](../framework/records.md#artifact-layout): `file.md#Heading`, `file.json#/pointer`, a quote of at least 12 characters, or a whole file.
-- `evaluate` prints the time at which approvals and exceptions count (`AS OF`). It also names each rule that an answer switches off although the evidence of that answer is not in the submission. The answer may be out of date, or its evidence lies elsewhere. This changes no outcome.
+- `evaluate` prints the time at which approvals and exceptions count (`AS OF`), and each accepted exception with its id and end date. The script does not read the clock, so compare that date with today's. It also names each rule that an answer switches off although the evidence of that answer is not in the submission. The answer may be out of date, or its evidence lies elsewhere. This changes no outcome.
 - `verify REPORT` detects a changed report. Like `verify` for snapshots, it is a tamper check and not a signature.
 
 The example ends in `needs_review`. One rule is confirmed by a person, one fails under an accepted exception, and one stays `unknown` because nobody answered whether it applies.

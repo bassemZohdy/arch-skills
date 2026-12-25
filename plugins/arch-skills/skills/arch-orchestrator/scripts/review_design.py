@@ -721,6 +721,19 @@ def _command_evaluate(args):
     return EXIT_CODES[report["gate"]["result"]]
 
 
+def _accepted_text(report):
+    """Return each accepted ref in the gate's order with its exception's id and end date, as the document gives it."""
+    entries = {entry["ref"]: entry["exception"] for entry in report["rules"] + report["decision_areas"]}
+    return ", ".join(_accepted_one(ref, entries[ref]) for ref in report["gate"]["accepted_exceptions"])
+
+
+def _accepted_one(ref, exception):
+    """Return one accepted ref with its exception's id and end date, or a note when the document records no end date."""
+    if "expires_at" not in exception:
+        return f"{ref} ({exception['id']}, no end date recorded)"
+    return f"{ref} ({exception['id']} until {exception['expires_at']})"
+
+
 def _print_summary(report):
     """Print the gate, the date the report is judged at, each reason, the exceptions and the unsupported evidence."""
     gate_object = report["gate"]
@@ -731,7 +744,7 @@ def _print_summary(report):
         refs = f": {', '.join(item['refs'])}" if item["refs"] else ""
         emit(sys.stdout, f"- {item['effect']}: {item['code']}{severity}{refs}")
     if gate_object["accepted_exceptions"]:
-        emit(sys.stdout, f"ACCEPTED BY EXCEPTION: {', '.join(gate_object['accepted_exceptions'])}")
+        emit(sys.stdout, f"ACCEPTED BY EXCEPTION: {_accepted_text(report)}")
     unsupported = [entry["ref"] for entry in report["rules"] if entry["applicability_evidence_not_found"]]
     if unsupported:
         emit(sys.stdout, f"NOT APPLICABLE, BUT ITS EVIDENCE IS NOT IN THE SUBMISSION: {', '.join(unsupported)}")

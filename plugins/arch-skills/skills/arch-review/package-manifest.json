@@ -158,7 +158,7 @@
     "references/specialists/arch-orchestrator/assets/selection-table-template.md": "22e56aa645facc0d2213d8f2986ac73feaf6d22494d0122c71e16398d1cbc5e2",
     "references/specialists/arch-orchestrator/assets/shared-context-template.md": "4e81d7626c36c70f716482875035ac39dd89687a264f44f46066d22bef1b955d",
     "references/specialists/arch-orchestrator/assets/solution-architecture-template.md": "d09eedf3f67f09cfff881cecfa9889740fe24123885a301c06dd48fcd7b7ba7e",
-    "references/specialists/arch-orchestrator/instructions.md": "78ee5e7bd816744edb0d8fd6217c7cfdff2d7b661fc4495a25d1cdfbf8c10afc",
+    "references/specialists/arch-orchestrator/instructions.md": "3aaf7e0f01832d66ecbb445e5d70256271cc6c2621b61a9fb39db3c3d597ec15",
     "references/specialists/arch-orchestrator/references/awesome-architecture.md": "8fbb723e8eb919629b0a07b6115a9115680eb72f93dc80d44f52f0c1dca44589",
     "references/specialists/arch-orchestrator/references/orchestration-playbook.md": "11f08b4fa9b06d3ac38a0ddb5e68ce8cd41ed9c0c170d32c81ecfb45cd85083e",
     "references/specialists/arch-orchestrator/references/skill-catalog.md": "d9274defae2520b33eb332f63577b0a8326a33dbb707e5144ab773b725ec0661",
@@ -216,7 +216,7 @@
     "review-catalog/evaluation-snapshot.schema.json": "d7be23f75ae7333bf9d25e90c6461edf93336c823fa1c00086ababf764c61813",
     "review-catalog/review-catalog.schema.json": "931b8713bcc85ac61ddd848e91e5aa8abd0230db70fc69d8fea30ba8035610e4",
     "review-catalog/rule-checks.schema.json": "69dd65ae2d273760012c17ed7db37e83d6e54c9399312994d882c15eb52e24a4",
-    "review-catalog/workflow.md": "60ff576e125399a16a5ab9b209e1e9ac8da69170d36d994574f71878b91cbf0c",
+    "review-catalog/workflow.md": "9f33c96eab9d138d961b01a25427440f073deee3574a54fb5e10a92f6f9206cb",
     "scripts/dap/__init__.py": "c2a19bff17871b2e4d63f122cb9387a58d3f5a0a6198841e70b273ac7959a431",
     "scripts/dap/contracts.py": "8b15510cb4eb0e857a8258d3443cc1a9020698ae65f08ee4c3cde204729c2429",
     "scripts/dap/graph.py": "3f52c351a22a764cb0c1c6daeaf1bf478885512f08c2f2f33dbc541a7261ff5a",
@@ -232,7 +232,7 @@
     "scripts/dap_rtm.py": "8fe45cdc40f94a425f394ae8203d63a11a2d31a1358d79a09458b392c1a9853e",
     "scripts/dap_validate.py": "628b50f08aca93096764c4b7b105087bf97a2ce0cc75598b291cd171e3279b96",
     "scripts/review_catalog.py": "81ce497ca2ba07c087f45060cc1894dba4ed4213ecda2a03f270be3bff66bb04",
-    "scripts/review_design.py": "2db1bec9f35d2ad21113b1dda6b32b9f47a63dddeb59bfab31477fefda81501d",
+    "scripts/review_design.py": "a4053db888a0fcb68471b0d4502466b6e6d17988391c6cba77351fd6826cba0a",
     "scripts/review_documents.py": "d302a58d7f46da8725105161a916f22a55f0e80156ec522d932bde177247f503",
     "scripts/review_profile.py": "7e024d9890f11031c51708211c3b90336da3962feec065bc3188768e27d6aa06"
   }

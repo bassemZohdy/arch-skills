@@ -74,8 +74,8 @@ Open tasks are not implemented, and nothing here is approved governance policy.
   [the trial record](docs/audits/2026-12-25-review-tools-trial.md).
 - [x] **Second pass on the workflow page:** done 2026-12-25 in plugin 0.4.1. The page settles what the last round of the
   trial still found unclear and has a short example of an update with a proposed decision record. One more review and one
-  more update are in [their own record](docs/audits/2026-12-25-review-workflow-second-pass.md), with the small points
-  that are left for the next change.
+  more update are in [their own record](docs/audits/2026-12-25-review-workflow-second-pass.md), with six small points
+  that were left. Plugin 0.4.2 settles five of them. Still missing is a command that prints a snapshot in short form.
 - [ ] **Live verification:** test skills with independent real host sessions,
   record evidence and quality baselines, and separate results from synthetic tests. A first
   [trial](docs/audits/2026-12-25-review-tools-trial.md) of the review tools and a

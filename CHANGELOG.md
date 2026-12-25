@@ -4,6 +4,13 @@ Notable changes to this repository. Versions are the `version` of the generated 
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-25
+
+### Changed
+- `scripts/review_design.py evaluate` prints the id and the end date of each accepted exception.
+- `review-catalog/workflow.md` says that decision areas need `affected` too, that a real request is `active` even while the profile is not approved, and that converted line endings change the hash of a submission.
+- `arch-orchestrator` says at the start of its numbered workflow, not before it, when an update follows the workflow page instead.
+
 ## [0.4.1] - 2026-12-25
 
 ### Changed
