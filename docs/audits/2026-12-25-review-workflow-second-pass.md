@@ -30,7 +30,7 @@ before this record. The expected outcomes were written down after that commit an
 
 | Run | Minutes | First evaluation | Last evaluation | Advice in between | Round 3, first and last |
 | --- | --- | --- | --- | --- | --- |
-| Review of the microservices design | 3.4 | 13 of 13 | 13 of 13 | yes, it changed wording only | 12 and 13 of 13 |
+| Review of the microservices design | 3.4 | 13 of 13 | 13 of 13 | yes, it changed no result | 12 and 13 of 13 |
 | Update of the modular monolith | 4.2 | 11 of 12 | 11 of 12 | no | 11 and 12 of 12 |
 
 In both runs the input files stayed unchanged, the reports verified, and no approval, applicability answer or
@@ -69,11 +69,28 @@ for the next change of the page or the tools:
 - It does not say which status a new request has while the profile is only illustrative.
 - It does not warn that line endings count in the hash. A script on Windows can change them when it rewrites a file.
 - `evaluate` prints an accepted exception without its expiry date.
+- In `arch-orchestrator`, the passage that sends an update to this page stands before the numbered workflow. A reader who
+  starts at the numbers is led into the steps for process records, arc42 and `arch-evaluate`.
+- A snapshot is long, and no command prints a short summary of it.
+
+The other points that the runs named are already answered: that a second attempt needs a new file name (page), that the
+report template does not apply to a review under a profile (`arch-review`), where the change record goes
+(`arch-orchestrator`), and why an area that the scope changed still names the organization (snapshot schema). Python's
+cache is on the list of the first trial.
+
+## Checks
+
+- The offline suite (616 tests) passes on Windows with Python 3.10 and 3.13. Linux was not run locally for this change; the
+  CI jobs of the pull request cover it.
+- The default and the expert profile build into fresh folders, with 3 and 36 packages.
+- Both plugin editions match a fresh build. The script-free edition in `directory/` did not change.
 
 ## Boundaries
 
 - The boundaries of the [first trial](2026-12-25-review-tools-trial.md#boundaries) apply: one run each, two small
   synthetic designs by the author of the tools, and no statement about discovery or activation in a host.
 - The page now contains a worked update, so the update run cannot be compared directly with round 3. The example uses
-  another system and none of the rules that the trial's profiles select.
+  another system and names no rule that the trial's profiles select. But it says in words that a rule which compares the
+  design with its decision records gets `fail` in this situation. So the `fail` for RULE-018 shows that the page can be
+  followed, not that the assistant reached this result unaided.
 - This update run had no reason to leave an answer out. That case is covered by round 3 and by the tests.
