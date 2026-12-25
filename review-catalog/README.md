@@ -118,11 +118,13 @@ python scripts/review_profile.py resolve \
   --catalog review-catalog/catalogs/core.catalog.json \
   --output payments.snapshot.json
 python scripts/review_profile.py verify payments.snapshot.json
+python scripts/review_profile.py show payments.snapshot.json
 ```
 
 - `--scoped` and `--exceptions` are optional. Repeat `--catalog` for each catalog the organization pins.
 - Exit code 0 means done, 1 means refused or unreadable, 2 means wrong usage. A refusal lists its reasons and writes no file, and an existing file is never overwritten.
 - `hash FILE` prints the content hash for pinning a catalog. `hash --approval FILE` prints the hash that a profile's `approval` block must carry.
+- `show` prints a snapshot in short form, after the same check as `verify`: the version, status and hash of each input, each rule with its statement, the expected evidence, how strict it is, the applicability answers with the places they cite and its exception, each decision area with its expected option, what the scope changed, and which exceptions do not count. It leaves out criteria, sources and the hashes of the rules, and it judges nothing.
 - `verify` detects a changed snapshot. It is a tamper check, not a signature: someone who edits a snapshot can also recompute its id. Keep the `snapshot_id` somewhere they cannot change.
 - Real profiles, exceptions and requests belong in the consuming application. This folder holds only illustrative ones, and a test refuses the status `approved` here.
 - Profile schema 1.1.0 adds `severity`, limits on advisory failures and the people who may confirm results. The [executor design](../docs/design-review-executor-design.md#profile-additions) explains them.

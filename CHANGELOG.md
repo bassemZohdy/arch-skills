@@ -4,6 +4,11 @@ Notable changes to this repository. Versions are the `version` of the generated 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
+### Added
+- `scripts/review_profile.py show` prints a snapshot in short form: the rules and decision areas in force, how strict they are, the applicability answers, the expected evidence and options, and the exceptions with their end dates. `review-catalog/workflow.md` uses it wherever an author or a reviewer reads the rules.
+
 ## [0.4.2] - 2026-12-25
 
 ### Changed
