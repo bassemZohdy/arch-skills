@@ -4,6 +4,9 @@ Notable changes to this repository. Versions are the `version` of the generated 
 
 ## [Unreleased]
 
+### Added
+- `tests/test-default-activation.yaml` has eight more scenarios: six requests in a user's own words and two that need no entry point. The first three use the words of the skill descriptions, so they could not show that single tasks often reach no skill. No live run of the new scenarios is recorded.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

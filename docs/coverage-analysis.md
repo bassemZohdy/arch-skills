@@ -4,8 +4,8 @@ Reviewed: 2026-11-11. This is an inventory of checked-in skills and validated
 scenario definitions, not a model or host pass-rate report. The commands in
 [project status](project-status.md) produce current execution results.
 
-The repository has **36 canonical skills** and **339 scenarios in 43 YAML
-manifests**. Of these, 333 explicitly target a skill and 6 test activation
+The repository has **36 canonical skills** and **347 scenarios in 43 YAML
+manifests**. Of these, 333 explicitly target a skill and 14 test activation
 across a candidate set. Every canonical skill has at least one explicit
 scenario. The new counts describe checked-in definitions; execute
 `python scripts/behavioral.py validate` for validation evidence.
@@ -33,7 +33,7 @@ that a host discovers the right skill.
 | arch-test | 6 | arch-usability | 6 |
 | arch-interview | 4 | arch-reverse | 4 |
 
-The six activation scenarios are separate from the explicit counts above.
+The 14 activation scenarios are separate from the explicit counts above.
 Structural, contract and isolated-package checks are Python tests rather than
 per-skill scenario counts; run the full offline gate with `./run-tests.ps1` or
 `bash run-tests.sh`. See [skill testing](skill-testing.md) for what each layer

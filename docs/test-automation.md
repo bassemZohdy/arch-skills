@@ -257,7 +257,11 @@ installation directory, model family or vendor event format.
 `tests/test-reference-loading.yaml` contains two explicit-skill scenarios that
 require observed reads and typed decisions. Build the expert profile for those
 cases. `tests/test-default-activation.yaml` covers the three public entrypoints;
-build the default profile to test that discovery surface. The expert activation
+build the default profile to test that discovery surface. Three of its requests use
+the words of the skill descriptions, six are written the way a user would ask, and
+two need no entry point. Read the results of these groups separately: in a first
+[trial](audits/2026-12-25-skill-choice-trial.md), all three runs of the first group reached a skill,
+while requests like those of the second group often did not. The expert activation
 manifest remains available for specialist routing.
 
 Normalize observed resource identities to `<skill>/<relative-resource>` paths,
