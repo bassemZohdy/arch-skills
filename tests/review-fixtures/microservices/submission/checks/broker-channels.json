@@ -1,0 +1,12 @@
+{
+  "check_id": "CHK-006",
+  "rule": "core-architecture-knowledge/RULE-009",
+  "result": "pass",
+  "tool": "broker-inventory 1.1",
+  "revision": "parcel-tracking r12",
+  "environment": "acceptance",
+  "executed_at": "2026-05-11T09:05:00Z",
+  "details": [
+    { "described_but_not_deployed": [], "deployed_but_not_described": [] }
+  ]
+}

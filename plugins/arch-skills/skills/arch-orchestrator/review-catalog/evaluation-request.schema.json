@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:arch-skills:evaluation-request:schema:1.0.0",
+  "title": "Evaluation request, schema 1.0.0 (proposal, not an approved standard)",
+  "description": "The facts about one submission that a review needs: its scope, its identity, the review time and a determination for each applicability condition it asks about.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "request_id", "status", "scope_id", "submission", "as_of", "determinations"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "request_id": { "$ref": "#/$defs/text" },
+    "status": { "enum": ["illustrative", "active"] },
+    "scope_id": { "$ref": "#/$defs/kebabId" },
+    "submission": { "$ref": "#/$defs/submission" },
+    "as_of": { "$ref": "#/$defs/timestamp" },
+    "determinations": { "type": "array", "items": { "$ref": "#/$defs/determination" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "kebabId": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "timestamp": {
+      "description": "RFC 3339 date-time with seconds and an explicit offset. Real calendar dates are checked by the resolver.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "submission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["submission_id", "baseline_revision", "baseline_hash"],
+      "properties": {
+        "submission_id": { "$ref": "#/$defs/text" },
+        "baseline_revision": { "$ref": "#/$defs/text" },
+        "baseline_hash": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "determination": {
+      "description": "An answer to one applicability condition of one rule. Unknown and missing answers never make a rule not applicable.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "condition", "value", "rationale", "evidence", "decided_by"],
+      "properties": {
+        "ref": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/RULE-[0-9]{3,}$" },
+        "condition": { "$ref": "#/$defs/text" },
+        "value": { "enum": ["true", "false", "unknown"] },
+        "rationale": { "$ref": "#/$defs/text" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "decided_by": { "$ref": "#/$defs/text" }
+      },
+      "if": { "properties": { "value": { "const": "false" } }, "required": ["value"] },
+      "then": { "properties": { "evidence": { "minItems": 1 } } }
+    }
+  }
+}

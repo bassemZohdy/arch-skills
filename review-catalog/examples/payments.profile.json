@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.1.0",
+  "profile_id": "example-payments",
+  "profile_version": "1.0.0",
+  "level": "scoped",
+  "status": "illustrative",
+  "title": "Example payments scope",
+  "owner": "Example payments team lead",
+  "extends": "example-organization",
+  "scope_id": "payments",
+  "rules": [
+    {
+      "ref": "core-architecture-knowledge/RULE-009",
+      "enforcement": "excluded",
+      "rationale": "No message channel crosses a team boundary in this scope"
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-024",
+      "enforcement": "mandatory",
+      "human_review": true,
+      "severity": "high",
+      "rationale": "Recovery objectives for payment settlement are exercised by the payments team"
+    }
+  ],
+  "decision_areas": [
+    {
+      "ref": "core-architecture-knowledge/AREA-001",
+      "expected": "OPT-004",
+      "rationale": "Payment services are owned and deployed independently by the payments team"
+    }
+  ]
+}

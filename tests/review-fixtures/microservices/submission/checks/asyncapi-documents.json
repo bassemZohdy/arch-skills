@@ -1,0 +1,12 @@
+{
+  "check_id": "CHK-005",
+  "rule": "core-architecture-knowledge/RULE-009",
+  "result": "pass",
+  "tool": "contract-lint 2.3",
+  "revision": "parcel-tracking r12",
+  "environment": "build server",
+  "executed_at": "2026-05-11T06:40:00Z",
+  "details": [
+    { "file": "api/parcel-events.json", "specification_edition": "3.0.0", "channels": ["scan-recorded", "parcel-out-for-delivery"], "channels_without_messages": [] }
+  ]
+}

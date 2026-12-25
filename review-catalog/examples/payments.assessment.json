@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0.0",
+  "assessment_id": "example-payments-assessment-001",
+  "status": "illustrative",
+  "baseline_hash": "26eafff9bc60cea0e35dc55019bc832c9091b8b18cb13e452e4ef341db113dd0",
+  "assessed_by": "example-review-agent",
+  "assessed_at": "2026-06-02T09:00:00Z",
+  "rules": [
+    {
+      "ref": "core-architecture-knowledge/RULE-012",
+      "target_hash": "f29c49899bd21546208836fff6582b4a8c0cfb3290966f12cfd620eefa2cf04b",
+      "result": "pass",
+      "rationale": "ADR-0007 records the context, two options and the consequences of the gateway contract.",
+      "evidence": [
+        "decisions/ADR-0007.md#Options considered",
+        "decisions/ADR-0007.md#Consequences"
+      ],
+      "affected": [
+        "payment-service"
+      ]
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-022",
+      "target_hash": "a25d2a3d3c4d1909f2d7f18b44779fb3925bc92cc485014638ebd3cc323d3875",
+      "result": "fail",
+      "rationale": "Both payment-service and the gateway client library retry the same call, so the boundary has two retry owners; the total number of attempts is capped at 3.",
+      "evidence": [
+        "architecture.md#Failure handling",
+        "config/gateway-client.json#/retries/max_total_attempts"
+      ],
+      "affected": [
+        "payment-service",
+        "gateway-client"
+      ],
+      "recommendation": "Let the client library own the retries and remove the retry in payment-service."
+    },
+    {
+      "ref": "core-architecture-knowledge/RULE-024",
+      "target_hash": "0a855bf2481a8a0a5c190d0dd989c78806ed4af756f9c5489e9698a9b46b1960",
+      "result": "fail",
+      "rationale": "A recovery time objective is declared, and the submission says that no exercise has been run.",
+      "evidence": [
+        "architecture.md#Recovery"
+      ],
+      "recommendation": "Run a restore and a failover exercise and add the reports."
+    }
+  ],
+  "decision_areas": [
+    {
+      "ref": "core-architecture-knowledge/AREA-001",
+      "target_hash": "fb644eee5716f89a556cfac13c6d2df8699e0013df6870b8a1b4bae79a736bbf",
+      "observed": "OPT-004",
+      "rationale": "Each service has its own database and deployment.",
+      "evidence": [
+        "architecture.md#Services"
+      ]
+    }
+  ]
+}

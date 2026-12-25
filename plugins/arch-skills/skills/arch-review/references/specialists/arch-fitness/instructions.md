@@ -31,6 +31,13 @@ revision. The consuming evaluation gate may aggregate results, but a mandatory
 rule cannot be overridden by a weighted quality score or an undocumented
 exception. Non-automatable rules require explicit human-review routing.
 
+<!-- needs-scripts:start -->
+For the core review catalog, `review-catalog/checks/core.checks.json` in the outer package
+root says what a check can look at for each automatable rule and what it leaves to a
+person. Put the output file of an executed check into the submission so that the review
+can cite it. A planned check has no output and proves nothing.
+<!-- needs-scripts:end -->
+
 ## Workflow
 
 ```

@@ -1,0 +1,7 @@
+{
+  "retries": {
+    "enabled": true,
+    "max_total_attempts": 3
+  },
+  "idempotency_key": "required"
+}

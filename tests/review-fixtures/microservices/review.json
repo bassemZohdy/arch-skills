@@ -1,0 +1,93 @@
+{
+  "scoped": {
+    "schema_version": "1.1.0",
+    "profile_id": "fixture-parcel-tracking",
+    "profile_version": "1.0.0",
+    "level": "scoped",
+    "status": "illustrative",
+    "title": "Parcel tracking scope",
+    "owner": "Fixture platform board",
+    "extends": "fixture-organization",
+    "scope_id": "parcel-tracking",
+    "rules": [],
+    "decision_areas": [
+      { "ref": "core-architecture-knowledge/AREA-001", "expected": "OPT-004", "enforcement": "mandatory", "rationale": "Three teams have to release independently of each other" },
+      { "ref": "core-architecture-knowledge/AREA-002", "expected": "OPT-007", "enforcement": "advisory", "human_review": false, "severity": "low", "rationale": "Lookups need an answer, while scans must not wait for their receivers" },
+      { "ref": "core-architecture-knowledge/AREA-005", "expected": "OPT-017", "enforcement": "mandatory", "human_review": false, "severity": "medium", "rationale": "Depots need a site that already serves traffic when the other one fails" }
+    ]
+  },
+  "request": {
+    "schema_version": "1.0.0",
+    "request_id": "fixture-parcel-tracking-review",
+    "status": "illustrative",
+    "scope_id": "parcel-tracking",
+    "submission": { "submission_id": "fixture-parcel-tracking", "baseline_revision": "r12" },
+    "as_of": "2026-05-20T10:00:00Z",
+    "determinations": [
+      { "ref": "core-architecture-knowledge/RULE-006", "condition": "At least one threat is identified", "value": "true", "rationale": "The architecture refers to a threat model", "evidence": ["architecture.md#Threats"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-008", "condition": "The API contract is written in OpenAPI", "value": "true", "rationale": "The tracking API has an OpenAPI document", "evidence": ["api/tracking-api.json#/openapi"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-009", "condition": "The system publishes or consumes messages over at least one channel", "value": "true", "rationale": "The services exchange events on two channels", "evidence": ["architecture.md#Interactions"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-009", "condition": "Interoperability across teams or organizations matters", "value": "true", "rationale": "Three teams and three partner carriers read the events", "evidence": ["requirements.md#Three partner carriers receive the scan events"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-012", "condition": "The decision is significant by the organization's own threshold", "value": "true", "rationale": "The decisions affect three teams", "evidence": ["decisions/ADR-0001-separate-services.md#Context"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-018", "condition": "The architecture description contains at least two views of the same system", "value": "true", "rationale": "It has a service view and a deployment view", "evidence": ["architecture.md#Deployment view"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-022", "condition": "A call across the boundary can be retried by the caller, a client library or an intermediary", "value": "true", "rationale": "Scanners, a client library and the broker repeat calls or deliveries", "evidence": ["architecture.md#Retries"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-024", "condition": "A recovery time objective or a recovery point objective is declared", "value": "true", "rationale": "REQ-006 declares both", "evidence": ["requirements.md#After the loss of a site, scans are accepted again"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-026", "condition": "The design has at least one performance requirement", "value": "true", "rationale": "REQ-001 and REQ-004 are performance requirements", "evidence": ["requirements.md#A status lookup takes at most 300 ms"], "decided_by": "fixture-lead" },
+      { "ref": "core-architecture-knowledge/RULE-029", "condition": "The design uses at least one cache layer or materialized copy of data", "value": "true", "rationale": "Tracking keeps recent statuses in memory", "evidence": ["architecture.md#Status cache"], "decided_by": "fixture-lead" }
+    ]
+  },
+  "exceptions": [
+    {
+      "id": "EXC-001",
+      "target": "core-architecture-knowledge/RULE-024",
+      "scope_id": "parcel-tracking",
+      "status": "approved",
+      "owner": "Fixture platform board",
+      "reason": "The restore exercise needs the new backup service, which arrives in the summer",
+      "residual_risk": "An untested restore could take longer than the objective allows",
+      "controls": ["Failover exercise every quarter", "Daily check that a backup exists and can be read"],
+      "approved_by": "fixture-board",
+      "approved_at": "2026-04-20T08:00:00Z",
+      "expires_at": "2026-08-31T00:00:00Z",
+      "evidence": ["Fixture risk acceptance PT-2026-04"]
+    }
+  ],
+  "assessment": {
+    "assessment_id": "fixture-parcel-tracking-assessment",
+    "assessed_by": "fixture-assessor",
+    "assessed_at": "2026-05-20T13:00:00Z",
+    "rules": [
+      { "ref": "core-architecture-knowledge/RULE-006", "result": "unknown", "rationale": "The threat model is on an internal wiki and not part of the submission, so neither threats nor controls can be checked.", "evidence": ["architecture.md#Threats"], "recommendation": "Add the threat model to the submission." },
+      { "ref": "core-architecture-knowledge/RULE-008", "result": "pass", "rationale": "The contract states specification edition 3.1.1 and API release 2.6.0 separately.", "evidence": ["api/tracking-api.json#/openapi", "api/tracking-api.json#/info/version"] },
+      { "ref": "core-architecture-knowledge/RULE-009", "result": "pass", "rationale": "Both channels and their messages are described in AsyncAPI 3.0.0. Checks CHK-005 and CHK-006 were executed for r12 and found no difference to the broker.", "evidence": ["api/parcel-events.json#/asyncapi", "checks/asyncapi-documents.json#/result", "checks/broker-channels.json#/result"], "affected": ["DES-001", "DES-002", "DES-003"] },
+      { "ref": "core-architecture-knowledge/RULE-012", "result": "pass", "rationale": "Both decision records give the context, two options and the consequences, and name the design elements they affect.", "evidence": ["decisions/ADR-0001-separate-services.md#Options considered", "decisions/ADR-0002-events-between-services.md#Options considered"], "affected": ["DES-001", "DES-002", "DES-003"] },
+      { "ref": "core-architecture-knowledge/RULE-018", "result": "fail", "rationale": "The deployment view contains the service parcel-pricing, which the service view does not know. No comparison of the views is recorded.", "evidence": ["architecture.md#Service view", "architecture.md#Deployment view"], "affected": ["parcel-pricing"], "recommendation": "Explain or remove parcel-pricing, compare the views and record the result." },
+      { "ref": "core-architecture-knowledge/RULE-022", "result": "fail", "rationale": "Two layers repeat the call to the text message gateway: the client library and the broker. The number of deliveries is not limited.", "evidence": ["architecture.md#Retries"], "affected": ["DES-003"], "recommendation": "Let one layer own the retries, limit the total number of attempts, and park an event that still fails." },
+      { "ref": "core-architecture-knowledge/RULE-024", "result": "fail", "rationale": "A failover exercise covers identity, keys, DNS and the gateway, but no restore exercise has been done.", "evidence": ["architecture.md#Recovery", "evidence/failover-exercise.md#No database was restored from a backup in this exercise."], "recommendation": "Run a restore exercise as soon as the new backup service is available." },
+      { "ref": "core-architecture-knowledge/RULE-026", "result": "pass", "rationale": "REQ-001 and REQ-004 name a metric, a workload and a threshold that comes from an approved service level objective and a user need.", "evidence": ["requirements.md#The threshold comes from the approved service level objective SLO-06", "requirements.md#The threshold comes from the approved service level objective SLO-07"], "affected": ["REQ-001", "REQ-004"] },
+      { "ref": "core-architecture-knowledge/RULE-029", "result": "pass", "rationale": "The status cache drops an entry when a new scan arrives and after 60 seconds at the latest, and the visible age is stated.", "evidence": ["architecture.md#Status cache"], "affected": ["DES-002"] }
+    ],
+    "decision_areas": [
+      { "ref": "core-architecture-knowledge/AREA-001", "observed": "OPT-004", "rationale": "Three services that are built, released and scaled on their own, each with its own database.", "evidence": ["architecture.md#Service view"] },
+      { "ref": "core-architecture-knowledge/AREA-002", "observed": "OPT-007", "rationale": "Lookups and scans wait for an answer, while the services exchange events. Each interaction is documented.", "evidence": ["architecture.md#Interactions"] },
+      { "ref": "core-architecture-knowledge/AREA-003", "observed": "OPT-009", "rationale": "Each database is written by one service, and no service reads another one's database.", "evidence": ["architecture.md#Service view"] },
+      { "ref": "core-architecture-knowledge/AREA-005", "observed": "OPT-017", "rationale": "Both sites serve traffic at the same time.", "evidence": ["architecture.md#Deployment view"] }
+    ]
+  },
+  "dispositions": [
+    { "id": "DSP-001", "target": "core-architecture-knowledge/RULE-012", "decision": "rejected", "reviewed_by": "fixture-reviewer", "reviewed_at": "2026-05-21T10:00:00Z", "rationale": "Serving traffic from two sites at the same time is a significant decision, and no record explains it." }
+  ],
+  "expected": {
+    "outcomes": {
+      "RULE-006": "unknown", "RULE-008": "pass", "RULE-009": "pass", "RULE-012": "unknown", "RULE-018": "fail", "RULE-022": "fail",
+      "RULE-024": "fail", "RULE-026": "pass", "RULE-029": "pass", "AREA-001": "pass", "AREA-002": "pass", "AREA-003": "pass", "AREA-005": "pass"
+    },
+    "accepted": ["RULE-024"],
+    "gate_when_approved": "fail",
+    "reasons_when_approved": {
+      "mandatory_failed": ["RULE-018", "RULE-022"],
+      "mandatory_unknown": ["RULE-006", "RULE-012"],
+      "review_not_confirmed": ["RULE-006", "RULE-012"]
+    }
+  }
+}

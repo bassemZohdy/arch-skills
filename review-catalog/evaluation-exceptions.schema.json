@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:arch-skills:evaluation-exceptions:schema:1.0.0",
+  "title": "Evaluation exceptions, schema 1.0.0 (proposal, not an approved standard)",
+  "description": "Time-limited permissions to deviate from a waivable rule or from a decision area option. An exception never removes a rule; scripts/review_profile.py decides whether it is in effect for a given review.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "exceptions_id", "status", "exceptions"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "exceptions_id": { "$ref": "#/$defs/kebabId" },
+    "status": { "enum": ["illustrative", "active"] },
+    "exceptions": { "type": "array", "items": { "$ref": "#/$defs/exception" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "kebabId": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "timestamp": {
+      "description": "RFC 3339 date-time with seconds and an explicit offset. Real calendar dates are checked by the resolver.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "target", "scope_id", "status", "owner", "reason", "residual_risk", "controls", "expires_at", "evidence"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^EXC-[0-9]{3,}$" },
+        "target": {
+          "description": "A qualified rule (catalog_id/RULE-nnn) or decision area (catalog_id/AREA-nnn).",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/(RULE|AREA)-[0-9]{3,}$"
+        },
+        "scope_id": { "$ref": "#/$defs/kebabId" },
+        "status": { "enum": ["pending", "approved", "rejected", "expired"] },
+        "owner": { "$ref": "#/$defs/text" },
+        "reason": { "$ref": "#/$defs/text" },
+        "residual_risk": { "$ref": "#/$defs/text" },
+        "controls": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "approved_by": { "$ref": "#/$defs/text" },
+        "approved_at": { "$ref": "#/$defs/timestamp" },
+        "expires_at": { "$ref": "#/$defs/timestamp" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "target_hash": { "$ref": "#/$defs/sha256" },
+        "permitted_option": { "type": "string", "pattern": "^OPT-[0-9]{3,}$" }
+      },
+      "allOf": [
+        {
+          "description": "An approved exception names its approver, approval time, target hash and at least one evidence item.",
+          "if": { "properties": { "status": { "const": "approved" } }, "required": ["status"] },
+          "then": {
+            "required": ["approved_by", "approved_at", "target_hash"],
+            "properties": { "evidence": { "minItems": 1 } }
+          }
+        },
+        {
+          "description": "A decision area exception names the one option it permits; a rule exception must not.",
+          "if": { "properties": { "target": { "pattern": "/AREA-[0-9]" } }, "required": ["target"] },
+          "then": { "required": ["permitted_option"] },
+          "else": { "not": { "required": ["permitted_option"] } }
+        }
+      ]
+    }
+  }
+}

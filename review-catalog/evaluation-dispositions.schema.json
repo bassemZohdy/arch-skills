@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:arch-skills:evaluation-dispositions:schema:1.0.0",
+  "title": "Evaluation dispositions, schema 1.0.0 (proposal, not an approved standard)",
+  "description": "People's confirmations or rejections of single assessed results. An entry takes effect only when its reviewer is listed in the profile's authorities.reviews and its assessment_hash matches the current result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "dispositions_id", "status", "dispositions"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "dispositions_id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "status": { "enum": ["illustrative", "active"] },
+    "dispositions": { "type": "array", "items": { "$ref": "#/$defs/disposition" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "timestamp": {
+      "description": "RFC 3339 date-time with seconds and an explicit offset. Real calendar dates are checked by the executor.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "disposition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "target", "decision", "assessment_hash", "reviewed_by", "reviewed_at", "rationale"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^DSP-[0-9]{3,}$" },
+        "target": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/(RULE|AREA)-[0-9]{3,}$" },
+        "decision": { "enum": ["confirmed", "rejected"] },
+        "assessment_hash": { "$ref": "#/$defs/sha256" },
+        "reviewed_by": { "$ref": "#/$defs/text" },
+        "reviewed_at": { "$ref": "#/$defs/timestamp" },
+        "rationale": { "$ref": "#/$defs/text" }
+      }
+    }
+  }
+}

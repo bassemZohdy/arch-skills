@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:arch-skills:evaluation-profile:schema:1.1.0",
+  "title": "Evaluation profile, schema 1.1.0 (proposal, not an approved standard)",
+  "description": "An organization profile or a scoped profile. It selects catalog rules and decision areas and states how they are enforced. Cross-document rules (catalog pins, weakening checks, approval hashes) are enforced by scripts/review_profile.py, not by this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "profile_id", "profile_version", "level", "status", "title", "owner", "rules", "decision_areas"],
+  "properties": {
+    "schema_version": { "enum": ["1.0.0", "1.1.0"] },
+    "profile_id": { "$ref": "#/$defs/kebabId" },
+    "profile_version": { "$ref": "#/$defs/semver" },
+    "level": { "enum": ["organization", "scoped"] },
+    "status": { "enum": ["illustrative", "draft", "approved", "retired"] },
+    "title": { "$ref": "#/$defs/text" },
+    "owner": { "$ref": "#/$defs/text" },
+    "authorities": { "$ref": "#/$defs/authorities" },
+    "gate": { "$ref": "#/$defs/gate" },
+    "catalogs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/pin" } },
+    "extends": { "$ref": "#/$defs/kebabId" },
+    "scope_id": { "$ref": "#/$defs/kebabId" },
+    "rules": { "type": "array", "items": { "$ref": "#/$defs/scopedRule" } },
+    "decision_areas": { "type": "array", "items": { "$ref": "#/$defs/scopedArea" } },
+    "approval": { "$ref": "#/$defs/approval" }
+  },
+  "allOf": [
+    {
+      "description": "An organization profile names its catalogs and authorities and cannot extend another profile.",
+      "if": { "properties": { "level": { "const": "organization" } }, "required": ["level"] },
+      "then": {
+        "required": ["authorities", "catalogs"],
+        "not": { "anyOf": [ { "required": ["extends"] }, { "required": ["scope_id"] } ] },
+        "properties": {
+          "rules": { "items": { "$ref": "#/$defs/organizationRule" } },
+          "decision_areas": { "items": { "$ref": "#/$defs/organizationArea" } }
+        }
+      }
+    },
+    {
+      "description": "A scoped profile extends one organization profile for one scope and cannot hold catalogs or authorities.",
+      "if": { "properties": { "level": { "const": "scoped" } }, "required": ["level"] },
+      "then": {
+        "required": ["extends", "scope_id"],
+        "not": { "anyOf": [ { "required": ["authorities"] }, { "required": ["catalogs"] }, { "required": ["gate"] } ] }
+      }
+    },
+    {
+      "description": "Version 1.0.0 cannot carry the 1.1.0 settings: severity, gate and authorities.reviews.",
+      "if": { "properties": { "schema_version": { "const": "1.0.0" } }, "required": ["schema_version"] },
+      "then": {
+        "not": { "required": ["gate"] },
+        "properties": {
+          "authorities": { "not": { "required": ["reviews"] } },
+          "rules": { "items": { "not": { "required": ["severity"] } } },
+          "decision_areas": { "items": { "not": { "required": ["severity"] } } }
+        }
+      }
+    },
+    {
+      "description": "Only an approved profile carries an approval block.",
+      "if": { "properties": { "status": { "const": "approved" } }, "required": ["status"] },
+      "then": { "required": ["approval"] },
+      "else": { "not": { "required": ["approval"] } }
+    }
+  ],
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "kebabId": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "gate": {
+      "description": "Organization-level gate settings: limits on advisory selections that fail or stay unknown, by severity. Empty when the organization sets none.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["advisory_limits"],
+      "properties": {
+        "advisory_limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "critical": { "type": "integer", "minimum": 0 },
+            "high": { "type": "integer", "minimum": 0 },
+            "medium": { "type": "integer", "minimum": 0 },
+            "low": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "severity": { "enum": ["critical", "high", "medium", "low"] },
+    "semver": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "timestamp": {
+      "description": "RFC 3339 date-time with seconds and an explicit offset. Real calendar dates are checked by the resolver.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "qualifiedRule": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/RULE-[0-9]{3,}$" },
+    "qualifiedArea": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/AREA-[0-9]{3,}$" },
+    "optionId": { "type": "string", "pattern": "^OPT-[0-9]{3,}$" },
+    "expected": { "anyOf": [ { "$ref": "#/$defs/optionId" }, { "const": "not_applicable" } ] },
+    "pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["catalog_id", "catalog_version", "content_hash"],
+      "properties": {
+        "catalog_id": { "$ref": "#/$defs/kebabId" },
+        "catalog_version": { "$ref": "#/$defs/semver" },
+        "content_hash": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "authorities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exceptions", "applicability"],
+      "properties": {
+        "exceptions": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "applicability": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "reviews": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approved_by", "approved_at", "evidence", "content_hash"],
+      "properties": {
+        "approved_by": { "$ref": "#/$defs/text" },
+        "approved_at": { "$ref": "#/$defs/timestamp" },
+        "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+        "content_hash": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "organizationRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "enforcement", "human_review"],
+      "properties": {
+        "ref": { "$ref": "#/$defs/qualifiedRule" },
+        "enforcement": { "enum": ["mandatory", "advisory"] },
+        "human_review": { "type": "boolean" },
+        "waivable": { "type": "boolean" },
+        "severity": { "$ref": "#/$defs/severity" },
+        "additional_conditions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+        "rationale": { "$ref": "#/$defs/text" }
+      }
+    },
+    "organizationArea": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "expected", "enforcement", "human_review"],
+      "properties": {
+        "ref": { "$ref": "#/$defs/qualifiedArea" },
+        "expected": { "$ref": "#/$defs/expected" },
+        "enforcement": { "enum": ["mandatory", "advisory"] },
+        "human_review": { "type": "boolean" },
+        "waivable": { "type": "boolean" },
+        "severity": { "$ref": "#/$defs/severity" },
+        "rationale": { "$ref": "#/$defs/text" }
+      },
+      "if": { "properties": { "expected": { "const": "not_applicable" } }, "required": ["expected"] },
+      "then": { "required": ["rationale"] }
+    },
+    "scopedRule": {
+      "description": "A scoped rule entry. Every field except ref is optional and inherits the organization's value.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref"],
+      "properties": {
+        "ref": { "$ref": "#/$defs/qualifiedRule" },
+        "enforcement": { "enum": ["mandatory", "advisory", "excluded"] },
+        "human_review": { "type": "boolean" },
+        "waivable": { "type": "boolean" },
+        "severity": { "$ref": "#/$defs/severity" },
+        "additional_conditions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+        "rationale": { "$ref": "#/$defs/text" }
+      },
+      "if": { "properties": { "enforcement": { "const": "excluded" } }, "required": ["enforcement"] },
+      "then": { "additionalProperties": false, "properties": { "ref": {}, "enforcement": {}, "rationale": {} } }
+    },
+    "scopedArea": {
+      "description": "A scoped area entry. Every field except ref is optional and inherits the organization's value.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref"],
+      "properties": {
+        "ref": { "$ref": "#/$defs/qualifiedArea" },
+        "expected": { "$ref": "#/$defs/expected" },
+        "enforcement": { "enum": ["mandatory", "advisory", "excluded"] },
+        "human_review": { "type": "boolean" },
+        "waivable": { "type": "boolean" },
+        "severity": { "$ref": "#/$defs/severity" },
+        "rationale": { "$ref": "#/$defs/text" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "expected": { "const": "not_applicable" } }, "required": ["expected"] },
+          "then": { "required": ["rationale"] }
+        },
+        {
+          "if": { "properties": { "enforcement": { "const": "excluded" } }, "required": ["enforcement"] },
+          "then": { "additionalProperties": false, "properties": { "ref": {}, "enforcement": {}, "rationale": {} } }
+        }
+      ]
+    }
+  }
+}

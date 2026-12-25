@@ -1,0 +1,274 @@
+{
+  "as_of": "2026-06-01T12:00:00Z",
+  "assessments_not_used": [],
+  "authority": "unapproved",
+  "decision_areas": [
+    {
+      "accepted": false,
+      "assessment": {
+        "affected": [],
+        "evidence": [
+          "architecture.md#Services"
+        ],
+        "observed": "OPT-004",
+        "rationale": "Each service has its own database and deployment.",
+        "recommendation": null
+      },
+      "assessment_hash": "55bb4276901b09f166958dd7bd087f01e24270541597eb2a79a31c6afc0105fa",
+      "basis": "assessed",
+      "enforcement": "advisory",
+      "evidence_not_found": [],
+      "exception": null,
+      "expected": "OPT-004",
+      "human_review": {
+        "disposition": null,
+        "required": false,
+        "status": "not_needed"
+      },
+      "outcome": "pass",
+      "ref": "core-architecture-knowledge/AREA-001",
+      "severity": "medium",
+      "target_hash": "fb644eee5716f89a556cfac13c6d2df8699e0013df6870b8a1b4bae79a736bbf",
+      "title": "Architecture topology"
+    }
+  ],
+  "dispositions_not_applied": [
+    {
+      "id": "DSP-002",
+      "reasons": [
+        "reviewed_by is not listed in authorities.reviews"
+      ],
+      "target": "core-architecture-knowledge/RULE-024"
+    }
+  ],
+  "gate": {
+    "accepted_exceptions": [
+      "core-architecture-knowledge/RULE-022"
+    ],
+    "advisory_limits": [
+      {
+        "counted": [],
+        "max": 0,
+        "severity": "high"
+      },
+      {
+        "counted": [],
+        "max": 1,
+        "severity": "medium"
+      }
+    ],
+    "reasons": [
+      {
+        "code": "mandatory_unknown",
+        "effect": "needs_review",
+        "refs": [
+          "core-architecture-knowledge/RULE-024"
+        ],
+        "severity": null
+      },
+      {
+        "code": "review_not_confirmed",
+        "effect": "needs_review",
+        "refs": [
+          "core-architecture-knowledge/RULE-024"
+        ],
+        "severity": null
+      },
+      {
+        "code": "not_approved",
+        "effect": "needs_review",
+        "refs": [],
+        "severity": null
+      }
+    ],
+    "result": "needs_review"
+  },
+  "inputs": {
+    "assessment": {
+      "assessed_at": "2026-06-02T09:00:00Z",
+      "assessed_by": "example-review-agent",
+      "content_hash": "17f08c3aaf32438f07317ce926c9f498fa60ad4cdb28191d04e36fc4b28ba7ef",
+      "id": "example-payments-assessment-001",
+      "status": "illustrative"
+    },
+    "catalogs": [
+      {
+        "content_hash": "f6cb3fa4925b6d0ae5cabeb5b6ea5df5102606ec50ea0a1caf35be338aec25c6",
+        "id": "core-architecture-knowledge",
+        "status": "proposed",
+        "version": "0.2.0"
+      }
+    ],
+    "dispositions": {
+      "content_hash": "fcaa5969b1e9bffa29bbd63a7c3e53828a72906940e483caead01d747f7d3723",
+      "id": "example-payments-dispositions",
+      "status": "illustrative"
+    },
+    "exceptions": {
+      "content_hash": "89803ce9321bb768362709ec576a86d54ca29f95e8844ff152116e77a466d1c8",
+      "id": "example-payments-exceptions",
+      "status": "illustrative"
+    },
+    "organization_profile": {
+      "content_hash": "1198782306aa0ee5c07262a8e9be13f1091bd54cf2762f1551e70585c12f5190",
+      "id": "example-organization",
+      "status": "illustrative",
+      "version": "1.0.0"
+    },
+    "request": {
+      "content_hash": "93736209592e911a538e0596dbbe86acbf78f49f6180c733b23bdc41780aea86",
+      "id": "example-payments-review-001",
+      "status": "illustrative"
+    },
+    "scoped_profile": {
+      "content_hash": "7e4cecfa0094b585f09ffd72314255a5c456d9e3bde9f9d8f091c00d460c1f91",
+      "id": "example-payments",
+      "status": "illustrative",
+      "version": "1.0.0"
+    }
+  },
+  "report_id": "06bfedea5e1125744f5275b89c881d988a36ede9740d886129c1b633cc1c3d91",
+  "rules": [
+    {
+      "accepted": false,
+      "applicability": "applicable",
+      "applicability_evidence_not_found": [],
+      "assessment": {
+        "affected": [
+          "payment-service"
+        ],
+        "evidence": [
+          "decisions/ADR-0007.md#Options considered",
+          "decisions/ADR-0007.md#Consequences"
+        ],
+        "rationale": "ADR-0007 records the context, two options and the consequences of the gateway contract.",
+        "recommendation": null,
+        "result": "pass"
+      },
+      "assessment_hash": "59aea4f12514d583f437307e82fb073bd6e40ffe531e991abb7bc26f5d578743",
+      "basis": "assessed",
+      "criterion_ref": "core-architecture-knowledge/CRIT-005",
+      "enforcement": "mandatory",
+      "evidence_not_found": [],
+      "exception": null,
+      "human_review": {
+        "disposition": {
+          "assessment_hash": "59aea4f12514d583f437307e82fb073bd6e40ffe531e991abb7bc26f5d578743",
+          "decision": "confirmed",
+          "id": "DSP-001",
+          "rationale": "The gateway contract change is recorded with its alternatives, as the rule requires.",
+          "reviewed_at": "2026-06-03T10:00:00Z",
+          "reviewed_by": "example-lead-architect",
+          "target": "core-architecture-knowledge/RULE-012"
+        },
+        "required": true,
+        "status": "confirmed"
+      },
+      "outcome": "pass",
+      "ref": "core-architecture-knowledge/RULE-012",
+      "severity": "high",
+      "source_refs": [
+        "core-architecture-knowledge/REF-014"
+      ],
+      "statement": "Each significant architectural decision is recorded with its context, the options considered and the consequences of the chosen option.",
+      "target_hash": "f29c49899bd21546208836fff6582b4a8c0cfb3290966f12cfd620eefa2cf04b"
+    },
+    {
+      "accepted": true,
+      "applicability": "applicable",
+      "applicability_evidence_not_found": [],
+      "assessment": {
+        "affected": [
+          "payment-service",
+          "gateway-client"
+        ],
+        "evidence": [
+          "architecture.md#Failure handling",
+          "config/gateway-client.json#/retries/max_total_attempts"
+        ],
+        "rationale": "Both payment-service and the gateway client library retry the same call, so the boundary has two retry owners; the total number of attempts is capped at 3.",
+        "recommendation": "Let the client library own the retries and remove the retry in payment-service.",
+        "result": "fail"
+      },
+      "assessment_hash": "f6a54f8e2ecd8f0ae4e375bc0487d478d676ac20a8bacc90968d4ad050a70ad2",
+      "basis": "assessed",
+      "criterion_ref": "core-architecture-knowledge/CRIT-010",
+      "enforcement": "mandatory",
+      "evidence_not_found": [],
+      "exception": {
+        "approved_at": "2026-01-10T09:00:00Z",
+        "approved_by": "example-board",
+        "controls": [
+          "Idempotency key on every payment request",
+          "Total attempt cap enforced in the client library configuration"
+        ],
+        "evidence": [
+          "Example risk acceptance record PAY-2026-01"
+        ],
+        "expires_at": "2026-12-31T00:00:00Z",
+        "id": "EXC-001",
+        "owner": "Example payments team lead",
+        "reason": "The payment gateway client library retries on its own, and the gateway cannot be changed this year",
+        "residual_risk": "Duplicate attempts are possible until the gateway is replaced",
+        "scope_id": "payments",
+        "status": "approved",
+        "target": "core-architecture-knowledge/RULE-022",
+        "target_hash": "a25d2a3d3c4d1909f2d7f18b44779fb3925bc92cc485014638ebd3cc323d3875"
+      },
+      "human_review": {
+        "disposition": null,
+        "required": false,
+        "status": "not_needed"
+      },
+      "outcome": "fail",
+      "ref": "core-architecture-knowledge/RULE-022",
+      "severity": "high",
+      "source_refs": [
+        "core-architecture-knowledge/REF-028"
+      ],
+      "statement": "Each service boundary has a single retry owner, and the total number of attempts across layers is capped.",
+      "target_hash": "a25d2a3d3c4d1909f2d7f18b44779fb3925bc92cc485014638ebd3cc323d3875"
+    },
+    {
+      "accepted": false,
+      "applicability": "undetermined",
+      "applicability_evidence_not_found": [],
+      "assessment": {
+        "affected": [],
+        "evidence": [
+          "architecture.md#Recovery"
+        ],
+        "rationale": "A recovery time objective is declared, and the submission says that no exercise has been run.",
+        "recommendation": "Run a restore and a failover exercise and add the reports.",
+        "result": "fail"
+      },
+      "assessment_hash": "f99159d6a83f1889fec406085efc3270ff390cd9201d74ed7f6c62db6274e8c7",
+      "basis": "applicability_undetermined",
+      "criterion_ref": "core-architecture-knowledge/CRIT-010",
+      "enforcement": "mandatory",
+      "evidence_not_found": [],
+      "exception": null,
+      "human_review": {
+        "disposition": null,
+        "required": true,
+        "status": "pending"
+      },
+      "outcome": "unknown",
+      "ref": "core-architecture-knowledge/RULE-024",
+      "severity": "high",
+      "source_refs": [
+        "core-architecture-knowledge/REF-028"
+      ],
+      "statement": "Each declared recovery time objective and recovery point objective is verified by restore and failover exercises that include identity, keys, DNS and external dependencies.",
+      "target_hash": "0a855bf2481a8a0a5c190d0dd989c78806ed4af756f9c5489e9698a9b46b1960"
+    }
+  ],
+  "schema_version": "1.0.0",
+  "scope_id": "payments",
+  "snapshot_id": "d4732ed390f0a424c4735c6138779f6cfcaf0973a3d8f27133911fa6ca3aba26",
+  "submission": {
+    "baseline_hash": "26eafff9bc60cea0e35dc55019bc832c9091b8b18cb13e452e4ef341db113dd0",
+    "baseline_revision": "example-baseline-r12",
+    "submission_id": "example-payments-submission-001"
+  }
+}
