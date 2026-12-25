@@ -34,11 +34,11 @@ decide what the law requires. "Evaluation profile" is also unrelated to the `def
 | 5 | An exception never removes a rule or turns a failure into a pass. The rule stays, marked with the exception. | The review still reports the real result and the accepted risk. | None recommended. |
 | 6 | Gates and severity wait for the design-review executor task. | Nothing would read them yet. They can be added in schema 1.1.0, as catalog relationships were. | Define thresholds now, before anything can test them. |
 
-The [design-review executor design](design-review-executor-design.md#profile-additions), which is not approved yet,
+The [design-review executor design](design-review-executor-design.md#profile-additions), approved on 2026-12-25,
 takes up decision 6. It adds schema 1.1.0 of the profile and the snapshot, with severity, limits on advisory failures
 and reviewers. With it, a scoped profile also cannot lower the severity of a mandatory selection, and the resolver
-refuses a limit when an advisory selection has no severity. The rest of this page describes the approved
-schema 1.0.0. A 1.0.0 profile stays valid.
+refuses a limit when an advisory selection has no severity. The rest of this page describes schema 1.0.0. A 1.0.0
+profile stays valid.
 
 Decisions 1 and 2 changed wording in ADR-0001 and the review model, which listed "mandatory/advisory/manual"
 as one setting. `arch-governance` already treats evaluation method and enforcement as separate fields.

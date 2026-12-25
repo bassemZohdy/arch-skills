@@ -131,7 +131,7 @@ Tests: `python -m unittest discover -s tests -p "test_review_profile.py"`.
 
 ## Design reviews
 
-`scripts/review_design.py` answers the next question: does this submission meet the rules in the snapshot, and can it be accepted? The rules are sentences, so the script does not judge them. An assessor (a person, or an agent using `arch-review`) records a result with evidence for each rule. The script checks that the evidence exists in the submitted files and computes the outcome of each rule and the gate. The [design](../docs/design-review-executor-design.md) is a proposal that the repository owner has not approved yet.
+`scripts/review_design.py` answers the next question: does this submission meet the rules in the snapshot, and can it be accepted? The rules are sentences, so the script does not judge them. An assessor (a person, or an agent using `arch-review`) records a result with evidence for each rule. The script checks that the evidence exists in the submitted files and computes the outcome of each rule and the gate. The [design](../docs/design-review-executor-design.md) explains the approved decisions behind the outcomes and the gate.
 
 1. Get the hash of the submission folder and put it in the request as `baseline_hash`. The folder should hold only the submission, because every file counts. Then resolve the snapshot as shown above.
 

@@ -43,15 +43,13 @@ Open tasks are not implemented, and nothing here is approved governance policy.
   organization profile, an optional scoped profile, exceptions and applicability facts into a
   verifiable snapshot, or refuses. Tests run every combination of organization and scoped settings:
   none loses or weakens a mandatory selection. It evaluates no rules and computes no gates.
-- [x] **Design-review executor:** built 2026-12-24 as a proposal
+- [x] **Design-review executor:** built 2026-12-24
   ([design](docs/design-review-executor-design.md)). `scripts/review_design.py` takes the resolver's
   snapshot, the submitted files, an assessor's result per rule and decisions by people. It checks that
   the evidence exists and reports each rule's outcome and a `pass`, `fail` or `needs_review` gate,
   separately from DAP readiness. It judges no rule itself.
-- [ ] **Approve the executor's decisions:** the owner has to confirm or change the seven decisions in
-  the [design](docs/design-review-executor-design.md#decisions-to-confirm), above all the meaning of
-  `fail` and `needs_review`, the limits on advisory failures and what a reviewer may decide. The tasks
-  below build on them.
+- [x] **Approve the executor's decisions:** done 2026-12-25. The repository owner approved all seven
+  [decisions](docs/design-review-executor-design.md#approved-decisions) as they were proposed.
 - [x] **Create and update reuse:** done 2026-12-25. One [workflow page](review-catalog/workflow.md) serves authors,
   reviewers and updates. Tests follow the order desk fixture from its requirements through a first review
   and a change to a second one: catalog, profiles and rule wording have the same hashes throughout, the

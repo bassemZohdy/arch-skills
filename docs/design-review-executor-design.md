@@ -1,8 +1,9 @@
 # Design-review executor: design
 
-**Status:** Proposed on 2026-12-24 and built in `scripts/review_design.py` so that it can be tried. The
-repository owner has not approved the [decisions](#decisions-to-confirm) yet. The full plugin bundles it since
-version 0.4.0, and `arch-review` uses it when a profile is provided. [Usage](../review-catalog/README.md#design-reviews). It details the "Design-review executor" task in
+**Status:** Approved by the repository owner on 2026-12-25, with all seven [decisions](#approved-decisions) below. It
+was proposed and built in `scripts/review_design.py` on 2026-12-24, so that it could be tried first. The full plugin
+bundles it since version 0.4.0, and `arch-review` uses it when a profile is provided.
+[Usage](../review-catalog/README.md#design-reviews). It details the "Design-review executor" task in
 [TODO.md](../TODO.md) and builds on the approved [profile resolver](evaluation-profile-resolver-design.md),
 [ADR-0001](adr/0001-reusable-architecture-knowledge.md) (proposed) and the
 [review model](architecture-review-model.md) (proposal).
@@ -27,7 +28,7 @@ organization asked for was done.
 It computes no score, does not replace the DAP readiness report of `arch-evaluate`, observes no running system
 and authenticates nobody.
 
-## Decisions to confirm
+## Approved decisions
 
 | # | Decision | Why | Alternative not taken |
 | --- | --- | --- | --- |
@@ -213,5 +214,5 @@ It stays outside `framework/`, and the script-free edition of the plugin does no
 5. **Each row of "What survives a change"** has a test.
 6. **Every refusal** has a test, and none leaves a file behind.
 7. **Same inputs, same report,** and `verify` catches any changed field.
-8. **Boundaries hold:** nothing here has status `approved`, the DAP contracts are unchanged, and the
+8. **Boundaries hold:** no document in `review-catalog/` has status `approved`, the DAP contracts are unchanged, and the
    script-free edition contains none of the new files.
