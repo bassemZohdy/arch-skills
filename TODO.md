@@ -72,12 +72,14 @@ Open tasks are not implemented, and nothing here is approved governance policy.
   `arch-review`, `arch-orchestrator`, `arch-fitness` and `arch-governance` point to them. The committed script-free edition for
   the plugin directory did not change by a byte. Results of the offline suite and of a trial with real agents are in
   [the trial record](docs/audits/2026-12-25-review-tools-trial.md).
-- [ ] **Second pass on the workflow page:** settle what the last round of the
-  [trial](docs/audits/2026-12-25-review-tools-trial.md#findings-and-changes) still found unclear, and add a short example
-  of an update with a proposed decision record. Then repeat one review and one update.
+- [x] **Second pass on the workflow page:** done 2026-12-25 in plugin 0.4.1. The page settles what the last round of the
+  trial still found unclear and has a short example of an update with a proposed decision record. One more review and one
+  more update are in [their own record](docs/audits/2026-12-25-review-workflow-second-pass.md), with the small points
+  that are left for the next change.
 - [ ] **Live verification:** test skills with independent real host sessions,
   record evidence and quality baselines, and separate results from synthetic tests. A first
-  [trial](docs/audits/2026-12-25-review-tools-trial.md) of the review tools exists. It is an observation, not a
+  [trial](docs/audits/2026-12-25-review-tools-trial.md) of the review tools and a
+  [short repeat](docs/audits/2026-12-25-review-workflow-second-pass.md) exist. They are observations, not a
   quality baseline.
 
 ## New specialist adoption evidence

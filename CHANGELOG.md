@@ -4,6 +4,12 @@ Notable changes to this repository. Versions are the `version` of the generated 
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-25
+
+### Changed
+- `review-catalog/workflow.md` settles the points that the trial of 0.4.0 left unclear: which earlier applicability answers an update keeps while nobody can be asked, what to do about a requirement or a decision that is not confirmed yet, which clock the times follow, what freezing a folder means, and how to finish a review whose date is old. A short example shows an update with a proposed decision record.
+- `arch-review` says where the workflow page is in an installed package.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added
