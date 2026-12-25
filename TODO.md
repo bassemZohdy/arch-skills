@@ -86,11 +86,17 @@ Open tasks are not implemented, and nothing here is approved governance policy.
 
 - [ ] Validate `arch-reverse` on multiple real language/codebase types with
   reviewed evidence traceability, missed boundaries and false-positive analysis.
+  A first [trial](docs/audits/2026-12-25-arch-reverse-trial.md) covers one Python, one JavaScript and one Java
+  codebase. Still open: a service with deployment files, a review by somebody who knows the system, and the decision
+  on the wording proposals of the trial.
 - [ ] Validate `arch-interview` on actual solution and governance interviews;
   measure contradiction handling, source provenance and approval separation.
 - [ ] Reassess host activation and routing of the new specialists, especially
   against `arch-doc`, `arch-migration`, `arch-orchestrator` and
   `arch-governance` to detect duplication or inappropriate skill activation.
+  A first [trial](docs/audits/2026-12-25-skill-choice-trial.md) found no mix-up among the 36 descriptions. With the
+  default set, two of three models often chose no skill for a single task, such as recovering an architecture from code.
+  Still open: the 36 skills in a real host, and the decision on the proposals of the trial.
 
 ## Live model and host integration
 
