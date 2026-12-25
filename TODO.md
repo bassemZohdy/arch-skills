@@ -86,6 +86,9 @@ Open tasks are not implemented, and nothing here is approved governance policy.
 
 - [ ] Validate `arch-reverse` on multiple real language/codebase types with
   reviewed evidence traceability, missed boundaries and false-positive analysis.
+  A first [trial](docs/audits/2026-12-25-arch-reverse-trial.md) covers one Python, one JavaScript and one Java
+  codebase. Still open: a service with deployment files, a review by somebody who knows the system, and the decision
+  on the wording proposals of the trial.
 - [ ] Validate `arch-interview` on actual solution and governance interviews;
   measure contradiction handling, source provenance and approval separation.
 - [ ] Reassess host activation and routing of the new specialists, especially
