@@ -122,6 +122,35 @@ def id_problems(document, id_field, label):
     return [f"{id_field} does not match the {label} content"]
 
 
+def text_or_json(value):
+    """Return text as it is, and any other value as compact JSON, so that a value of another type still reads.
+
+    Args:
+        value: A parsed JSON value.
+
+    Returns:
+        The text, or the canonical JSON of the value without its final line feed.
+    """
+    if isinstance(value, str):
+        return value
+    return canonical_json(value).decode("utf-8").rstrip("\n")
+
+
+def exception_label(exception):
+    """Return an exception's id with its end date, or a note when the record gives no end date.
+
+    Args:
+        exception: An exception record; it has an id, and expires_at is optional.
+
+    Returns:
+        "EXC-001 until <expires_at>", or "EXC-001, no end date recorded" when expires_at is absent or null.
+    """
+    identifier = text_or_json(exception["id"])
+    if exception.get("expires_at") is None:
+        return f"{identifier}, no end date recorded"
+    return f"{identifier} until {text_or_json(exception['expires_at'])}"
+
+
 def report_refusal(exc, header):
     """Print a refusal: its header line, then one escaped '- problem' line per problem, to standard error."""
     emit(sys.stderr, header)

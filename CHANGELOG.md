@@ -4,6 +4,18 @@ Notable changes to this repository. Versions are the `version` of the generated 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
+### Added
+- `scripts/review_profile.py show` prints a snapshot in short form: the rules and decision areas in force, how strict they are, the applicability answers, the expected evidence and options, and the exceptions with their end dates. `review-catalog/workflow.md` uses it wherever an author or a reviewer reads the rules.
+
+## [0.4.2] - 2026-12-25
+
+### Changed
+- `scripts/review_design.py evaluate` prints the id and the end date of each accepted exception.
+- `review-catalog/workflow.md` says that decision areas need `affected` too, that a real request is `active` even while the profile is not approved, and that converted line endings change the hash of a submission.
+- `arch-orchestrator` says at the start of its numbered workflow, not before it, when an update follows the workflow page instead.
+
 ## [0.4.1] - 2026-12-25
 
 ### Changed

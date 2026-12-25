@@ -489,11 +489,11 @@ class GatePairTests(unittest.TestCase):
 
 
 def two_world(statement="Each service owns its data.", determined=True, exception=False, files=None,
-              rule_human=False, rule_selected=True, reviewers=("example-lead",)):
+              rule_human=False, rule_selected=True, reviewers=("example-lead",), area_exception=False):
     """Return (snapshot, request, files) for a mandatory rule (RULE-001) and an area (AREA-001), both in force.
 
     determined is the rule's applicability answer: True applicable, False not applicable, None undetermined.
-    The exception, when asked for, accepts a failure of the rule.
+    The exception, when asked for, accepts a failure of the rule; area_exception accepts the area's OPT-001.
     """
     catalog = synthetic_catalog()
     catalog["rules"][0]["statement"] = statement
@@ -523,15 +523,20 @@ def two_world(statement="Each service owns its data.", determined=True, exceptio
                "submission": {"submission_id": "design-test-submission", "baseline_revision": "r1",
                               "baseline_hash": baseline},
                "as_of": AS_OF, "determinations": determinations}
-    exceptions = None
+    shared = {"scope_id": "design-test", "status": "approved", "owner": "Example owner", "reason": "Test",
+              "residual_risk": "Test", "controls": ["Test"], "approved_by": "example-board",
+              "approved_at": "2026-01-10T09:00:00Z", "evidence": ["Example record"]}
+    records = []
     if exception:
-        record = {"id": "EXC-001", "target": RULE_REF, "scope_id": "design-test", "status": "approved",
-                  "owner": "Example owner", "reason": "Test", "residual_risk": "Test", "controls": ["Test"],
-                  "approved_by": "example-board", "approved_at": "2026-01-10T09:00:00Z",
-                  "expires_at": "2026-12-31T00:00:00Z", "evidence": ["Example record"],
-                  "target_hash": content_hash(catalog["rules"][0])}
+        records.append(dict(shared, id="EXC-001", target=RULE_REF, expires_at="2026-12-31T00:00:00Z",
+                            target_hash=content_hash(catalog["rules"][0])))
+    if area_exception:
+        records.append(dict(shared, id="EXC-002", target=AREA_REF, expires_at="2027-06-30T00:00:00Z",
+                            permitted_option="OPT-001", target_hash=content_hash(catalog["decision_areas"][0])))
+    exceptions = None
+    if records:
         exceptions = {"schema_version": "1.0.0", "exceptions_id": "design-exceptions", "status": "active",
-                      "exceptions": [record]}
+                      "exceptions": records}
     return resolve(org, request, [catalog], exceptions=exceptions), request, files
 
 
@@ -1381,7 +1386,30 @@ class CommandLineTests(unittest.TestCase):
         self.assertIn("- needs_review: mandatory_unknown: core-architecture-knowledge/RULE-024", lines)
         self.assertIn("- needs_review: review_not_confirmed: core-architecture-knowledge/RULE-024", lines)
         self.assertIn("- needs_review: not_approved", lines)
-        self.assertIn("ACCEPTED BY EXCEPTION: core-architecture-knowledge/RULE-022", lines)
+        self.assertIn("ACCEPTED BY EXCEPTION: core-architecture-knowledge/RULE-022 "
+                      "(EXC-001 until 2026-12-31T00:00:00Z)", lines)
+
+    def test_accepted_line_names_a_rule_and_an_area_with_their_exceptions_in_gate_order(self):
+        """A rule and a decision area accepted by exceptions share one line, each with its exception and end date."""
+        snapshot, request, files = two_world(exception=True, area_exception=True)
+        assessment = two_assessment(snapshot, rule_result="fail", area_observed="OPT-001")
+        paths = write_docs(self.folder / "both", snapshot, request, files, assessment)
+        _code, out, _err = self._main(evaluate_args(paths, self.folder / "both.json"))
+        self.assertIn(f"ACCEPTED BY EXCEPTION: {AREA_REF} (EXC-002 until 2027-06-30T00:00:00Z), "
+                      f"{RULE_REF} (EXC-001 until 2026-12-31T00:00:00Z)", out.splitlines())
+
+    def test_accepted_line_notes_an_exception_without_an_end_date(self):
+        """An exception without expires_at is printed with a note, and the exit code still follows the gate."""
+        snapshot, request, files = two_world(exception=True)
+        del snapshot["rules"][0]["exception"]["expires_at"]
+        snapshot["snapshot_id"] = restamp(snapshot)
+        assessment = two_assessment(snapshot, rule_result="fail")
+        paths = write_docs(self.folder / "no-end", snapshot, request, files, assessment)
+        code, out, _err = self._main(evaluate_args(paths, self.folder / "no-end.json"))
+        lines = out.splitlines()
+        self.assertIn(f"ACCEPTED BY EXCEPTION: {RULE_REF} (EXC-001, no end date recorded)", lines)
+        self.assertIn("GATE pass", lines)
+        self.assertEqual(code, 0)
 
     def test_pass_fail_and_usage_exit_codes(self):
         snapshot, request, files = two_world()
@@ -1389,6 +1417,7 @@ class CommandLineTests(unittest.TestCase):
         code, out, _err = self._main(evaluate_args(pass_paths, self.folder / "pass.json"))
         self.assertEqual(code, 0)
         self.assertIn("GATE pass", out.splitlines())
+        self.assertFalse(any(line.startswith("ACCEPTED BY EXCEPTION") for line in out.splitlines()))
         fail_snapshot, fail_request, fail_files = two_world()
         fail_paths = write_docs(self.folder / "fail", fail_snapshot, fail_request, fail_files,
                                 two_assessment(fail_snapshot, rule_result="fail"))

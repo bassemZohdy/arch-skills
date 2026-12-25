@@ -1501,5 +1501,260 @@ class SeverityAndGateTests(unittest.TestCase):
             verify(snapshot)
 
 
+SHOW_RULE_ONE = {"ref": "mini-catalog/RULE-001", "enforcement": "mandatory", "human_review": False,
+                 "waivable": True, "severity": "high"}
+SHOW_RULE_TWO = {"ref": "mini-catalog/RULE-002", "enforcement": "advisory", "human_review": False,
+                 "waivable": False, "severity": "medium"}
+SHOW_AREA_ONE = {"ref": "mini-catalog/AREA-001", "expected": "OPT-002", "enforcement": "advisory",
+                 "human_review": False, "waivable": False, "severity": "medium"}
+
+
+def show_catalog():
+    """Return the synthetic catalog for the show tests: RULE-002 has a second condition and AREA-002 exists."""
+    catalog = mini_catalog()
+    catalog["rules"][0]["applicability"]["conditions"] = ["Condition A", "Condition C"]
+    catalog["rules"][1]["applicability"]["conditions"] = ["Condition B"]
+    second_area = copy.deepcopy(catalog["decision_areas"][0])
+    second_area.update(id="AREA-002", title="Second area", options=[
+        {"id": "OPT-004", "title": "Four", "description": "Fourth option."},
+        {"id": "OPT-005", "title": "Five", "description": "Fifth option."},
+        {"id": "OPT-006", "title": "Six", "description": "Sixth option."},
+    ])
+    catalog["decision_areas"].append(second_area)
+    return catalog
+
+
+def show_exception(target, target_object, **changes):
+    """Return an approved exception on a target, in effect at the request's as-of time, with changes applied."""
+    record = {
+        "id": "EXC-001", "target": target, "scope_id": "mini", "status": "approved", "owner": "Example owner",
+        "reason": "Example reason", "residual_risk": "Example risk", "controls": [],
+        "approved_by": "example-board", "approved_at": "2026-01-10T09:00:00Z",
+        "expires_at": "2026-12-31T00:00:00Z", "evidence": ["Example record"],
+        "target_hash": content_hash(target_object),
+    }
+    record.update(changes)
+    return record
+
+
+def show_answer(condition, value, decided_by="example-lead", ref="mini-catalog/RULE-001",
+                evidence=("Example evidence",)):
+    """Return a determination of one synthetic condition, citing the given evidence."""
+    return {"ref": ref, "condition": condition, "value": value, "rationale": "Example rationale",
+            "evidence": list(evidence), "decided_by": decided_by}
+
+
+def show_snapshot(rules=(), areas=(), scoped_areas=(), determinations=(), exception_records=()):
+    """Resolve the synthetic catalog for the show tests and return the snapshot, with advisory limits set."""
+    catalog = show_catalog()
+    organization = mini_org(copy.deepcopy(list(rules)), copy.deepcopy(list(areas)), catalogs=[catalog])
+    organization["schema_version"] = "1.1.0"
+    organization["gate"] = {"advisory_limits": {"medium": 1, "high": 0}}
+    scoped = mini_scoped(areas=copy.deepcopy(list(scoped_areas))) if scoped_areas else None
+    exceptions = None
+    if exception_records:
+        exceptions = {"schema_version": "1.0.0", "exceptions_id": "mini-exceptions", "status": "illustrative",
+                      "exceptions": copy.deepcopy(list(exception_records))}
+    return resolve(organization, mini_request(list(determinations)), [catalog], scoped=scoped, exceptions=exceptions)
+
+
+def block(lines, prefix):
+    """Return the line that starts with a prefix and the indented lines under it."""
+    start = next(index for index, line in enumerate(lines) if line.startswith(prefix))
+    end = start + 1
+    while end < len(lines) and lines[end].startswith("  "):
+        end += 1
+    return lines[start:end]
+
+
+class ShowPrintTests(unittest.TestCase):
+    """What show prints for a synthetic snapshot: the wording, the order and the empty cases."""
+
+    def test_complete_output_for_one_snapshot(self):
+        catalog = show_catalog()
+        snapshot = show_snapshot(
+            rules=[SHOW_RULE_ONE, SHOW_RULE_TWO],
+            areas=[dict(SHOW_AREA_ONE, human_review=True)],
+            scoped_areas=[{"ref": "mini-catalog/AREA-001", "expected": "OPT-003", "rationale": "Scope reason"}],
+            determinations=[show_answer("Condition A", "true"), show_answer("Condition C", "true", evidence=())],
+            exception_records=[show_exception("mini-catalog/RULE-001", catalog["rules"][0])],
+        )
+        inputs = snapshot["inputs"]
+        self.assertEqual(review_profile.snapshot_lines(snapshot), [
+            f"SNAPSHOT {snapshot['snapshot_id']}",
+            "AUTHORITY unapproved",
+            "AS OF 2026-06-01T12:00:00Z",
+            "SCOPE mini",
+            f"SUBMISSION mini-submission, revision r1, baseline_hash {HASH_A}",
+            "INPUT organization_profile mini-org 1.0.0, illustrative, "
+            f"{inputs['organization_profile']['content_hash']}",
+            f"INPUT scoped_profile mini-scoped 1.0.0, illustrative, {inputs['scoped_profile']['content_hash']}",
+            f"INPUT exceptions mini-exceptions, illustrative, {inputs['exceptions']['content_hash']}",
+            f"INPUT request mini-request, illustrative, {inputs['request']['content_hash']}",
+            f"INPUT catalog mini-catalog 1.0.0, illustrative, {inputs['catalogs'][0]['content_hash']}",
+            "MAY DECIDE applicability: example-lead; exceptions: example-board; reviews: nobody",
+            "ADVISORY LIMITS high 0, medium 1",
+            "RULE mini-catalog/RULE-001: mandatory, high, applicable, waivable",
+            "  statement: Example rule one.",
+            "  evidence: Example evidence",
+            "  condition: Condition A => true (example-lead)",
+            "    cites: Example evidence",
+            "  condition: Condition C => true (example-lead)",
+            "  exception: EXC-001 until 2026-12-31T00:00:00Z",
+            "RULE mini-catalog/RULE-002: advisory, medium, undetermined",
+            "  statement: Example rule two.",
+            "  evidence: Example evidence",
+            "  condition: Condition B => no answer",
+            "AREA mini-catalog/AREA-001: advisory, medium, human review",
+            "  title: Example area",
+            "  expected: OPT-003 Three",
+            "  options: OPT-001 One; OPT-002 Two; OPT-003 Three",
+            "CHANGED BY SCOPE mini-catalog/AREA-001 expected: OPT-002 => OPT-003 (Scope reason)",
+            "NOT SELECTED 1 other catalog entries",
+        ])
+
+    def test_unauthorized_answer_and_authorized_false_answer(self):
+        snapshot = show_snapshot(
+            rules=[SHOW_RULE_ONE, SHOW_RULE_TWO],
+            determinations=[show_answer("Condition A", "true", decided_by="someone-else"),
+                            show_answer("Condition B", "false", ref="mini-catalog/RULE-002")],
+        )
+        lines = review_profile.snapshot_lines(snapshot)
+        self.assertIn("RULE mini-catalog/RULE-001: mandatory, high, undetermined, waivable", lines)
+        self.assertIn("  condition: Condition A => true (someone-else, not authorized to answer)", lines)
+        self.assertIn("RULE mini-catalog/RULE-002: advisory, medium, not_applicable", lines)
+        self.assertIn("  condition: Condition B => false (example-lead)", lines)
+
+    def test_area_exception_permits_an_option_and_not_applicable_expected_is_printed_as_it_is(self):
+        catalog = show_catalog()
+        area_one = dict(SHOW_AREA_ONE, waivable=True)
+        area_two = {"ref": "mini-catalog/AREA-002", "expected": "not_applicable", "enforcement": "advisory",
+                    "human_review": False, "severity": "low", "rationale": "Example reason"}
+        snapshot = show_snapshot(
+            areas=[area_one, area_two],
+            exception_records=[show_exception("mini-catalog/AREA-001", catalog["decision_areas"][0],
+                                              id="EXC-002", permitted_option="OPT-003",
+                                              expires_at="2027-06-30T00:00:00Z")],
+        )
+        lines = review_profile.snapshot_lines(snapshot)
+        self.assertEqual(block(lines, "AREA mini-catalog/AREA-001:"), [
+            "AREA mini-catalog/AREA-001: advisory, medium, waivable",
+            "  title: Example area",
+            "  expected: OPT-002 Two",
+            "  options: OPT-001 One; OPT-002 Two; OPT-003 Three",
+            "  exception: EXC-002 until 2027-06-30T00:00:00Z, permits OPT-003",
+        ])
+        self.assertEqual(block(lines, "AREA mini-catalog/AREA-002:"), [
+            "AREA mini-catalog/AREA-002: advisory, low",
+            "  title: Second area",
+            "  expected: not_applicable",
+            "  options: OPT-004 Four; OPT-005 Five; OPT-006 Six",
+        ])
+
+    def test_open_records_print_what_they_hold_and_leave_out_what_is_missing(self):
+        catalog = show_catalog()
+        snapshot = show_snapshot(
+            rules=[SHOW_RULE_ONE, SHOW_RULE_TWO],
+            areas=[SHOW_AREA_ONE],
+            determinations=[show_answer("Condition A", "true"), show_answer("Condition C", "true", evidence=())],
+            exception_records=[show_exception("mini-catalog/RULE-001", catalog["rules"][0])],
+        )
+        rule_one, rule_two = snapshot["rules"]
+        rule_one["definition"] = {"id": "RULE-001"}
+        rule_one["exception"].pop("expires_at")
+        rule_two["definition"].update(statement=42, evidence="Plain text")
+        snapshot["decision_areas"][0]["definition"]["options"] = ["OPT-X", 7]
+        snapshot["snapshot_id"] = review_documents.content_id(snapshot, "snapshot_id")
+        self.assertEqual(verify(snapshot), snapshot["snapshot_id"])
+        lines = review_profile.snapshot_lines(snapshot)
+        self.assertEqual(block(lines, "RULE mini-catalog/RULE-001:"), [
+            "RULE mini-catalog/RULE-001: mandatory, high, applicable, waivable",
+            "  condition: Condition A => true (example-lead)",
+            "    cites: Example evidence",
+            "  condition: Condition C => true (example-lead)",
+            "  exception: EXC-001, no end date recorded",
+        ])
+        self.assertEqual(block(lines, "RULE mini-catalog/RULE-002:"), [
+            "RULE mini-catalog/RULE-002: advisory, medium, undetermined",
+            "  statement: 42",
+            "  evidence: Plain text",
+            "  condition: Condition B => no answer",
+        ])
+        self.assertEqual(block(lines, "AREA mini-catalog/AREA-001:"), [
+            "AREA mini-catalog/AREA-001: advisory, medium",
+            "  title: Example area",
+            "  expected: OPT-002",
+            "  options: OPT-X; 7",
+        ])
+
+    def test_line_break_in_statement_stays_on_one_line(self):
+        snapshot = show_snapshot(rules=[SHOW_RULE_ONE])
+        snapshot["rules"][0]["definition"]["statement"] = "First line\nSecond line"
+        snapshot["snapshot_id"] = review_documents.content_id(snapshot, "snapshot_id")
+        with tempfile.TemporaryDirectory() as tmp:
+            result = run_cli("show", str(write_json(tmp, "snapshot.json", snapshot)))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertIn("  statement: First line\\nSecond line", lines)
+        self.assertFalse(any(line.startswith("Second line") for line in lines))
+
+
+class ShowPaymentsTests(unittest.TestCase):
+    """The payments example, shown through the command line: every text of the snapshot appears on a line."""
+
+    def test_every_rule_area_and_refused_exception_text_is_printed(self):
+        snapshot = load_json(EXAMPLES / "payments.snapshot.json")
+        result = run_cli("show", str(EXAMPLES / "payments.snapshot.json"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertEqual(lines, review_profile.snapshot_lines(snapshot))
+        for rule in snapshot["rules"]:
+            self.assertTrue(any(line.startswith(f"RULE {rule['ref']}:") for line in lines), rule["ref"])
+            self.assertIn(f"  statement: {rule['definition']['statement']}", lines)
+            for item in rule["definition"]["evidence"]:
+                self.assertIn(f"  evidence: {item}", lines)
+        for area in snapshot["decision_areas"]:
+            option = next(o for o in area["definition"]["options"] if o["id"] == area["expected"])
+            self.assertIn(f"  expected: {area['expected']} {option['title']}", lines)
+        for item in snapshot["exceptions_not_applied"]:
+            self.assertIn(
+                f"EXCEPTION NOT APPLIED {item['id']} for {item['target']}: {'; '.join(item['reasons'])}", lines)
+        inputs = snapshot["inputs"]
+        documents = [inputs["organization_profile"], inputs["request"], *inputs["catalogs"]]
+        documents += [document for document in (inputs["scoped_profile"], inputs["exceptions"]) if document]
+        for document in documents:
+            self.assertTrue(any(line.startswith("INPUT ") and document["id"] in line
+                                and document["content_hash"] in line for line in lines), document["id"])
+        for rule in snapshot["rules"]:
+            for condition in rule["conditions"]:
+                answer = condition["determination"]
+                for item in (answer or {}).get("evidence", []):
+                    self.assertTrue(any(line.startswith("    cites: ") and item in line for line in lines), item)
+
+
+class ShowCommandTests(unittest.TestCase):
+    """Refusals and usage errors of show: nothing is printed for a snapshot that does not verify."""
+
+    def test_changed_snapshot_is_refused_with_nothing_on_stdout(self):
+        snapshot = copy.deepcopy(load_json(EXAMPLES / "payments.snapshot.json"))
+        snapshot["as_of"] = "2026-06-02T12:00:00Z"
+        with tempfile.TemporaryDirectory() as tmp:
+            result = run_cli("show", str(write_json(tmp, "snapshot.json", snapshot)))
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_unreadable_snapshot_exits_one_with_nothing_on_stdout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = run_cli("show", str(Path(tmp) / "missing.json"))
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_missing_or_extra_argument_is_a_usage_error(self):
+        self.assertEqual(run_cli("show").returncode, 2)
+        self.assertEqual(run_cli("show", "a.json", "b.json").returncode, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

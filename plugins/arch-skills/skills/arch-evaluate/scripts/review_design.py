@@ -29,8 +29,8 @@ from dap.persistence import content_hash
 from dap.snapshot import resolve_locator
 from review_catalog import CatalogError, load_json
 from review_documents import (
-    RefusalError, content_id, document_problems, emit, id_problems, output_is_free, parse_timestamp, reason, render,
-    report_refusal, write_new_file,
+    RefusalError, content_id, document_problems, emit, exception_label, id_problems, output_is_free, parse_timestamp,
+    reason, render, report_refusal, write_new_file,
 )
 from review_profile import SEVERITIES, ResolutionError, verify as verify_snapshot
 
@@ -721,6 +721,12 @@ def _command_evaluate(args):
     return EXIT_CODES[report["gate"]["result"]]
 
 
+def _accepted_text(report):
+    """Return each accepted ref in the gate's order with its exception's id and end date, as the document gives it."""
+    entries = {entry["ref"]: entry["exception"] for entry in report["rules"] + report["decision_areas"]}
+    return ", ".join(f"{ref} ({exception_label(entries[ref])})" for ref in report["gate"]["accepted_exceptions"])
+
+
 def _print_summary(report):
     """Print the gate, the date the report is judged at, each reason, the exceptions and the unsupported evidence."""
     gate_object = report["gate"]
@@ -731,7 +737,7 @@ def _print_summary(report):
         refs = f": {', '.join(item['refs'])}" if item["refs"] else ""
         emit(sys.stdout, f"- {item['effect']}: {item['code']}{severity}{refs}")
     if gate_object["accepted_exceptions"]:
-        emit(sys.stdout, f"ACCEPTED BY EXCEPTION: {', '.join(gate_object['accepted_exceptions'])}")
+        emit(sys.stdout, f"ACCEPTED BY EXCEPTION: {_accepted_text(report)}")
     unsupported = [entry["ref"] for entry in report["rules"] if entry["applicability_evidence_not_found"]]
     if unsupported:
         emit(sys.stdout, f"NOT APPLICABLE, BUT ITS EVIDENCE IS NOT IN THE SUBMISSION: {', '.join(unsupported)}")

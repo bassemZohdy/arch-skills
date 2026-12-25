@@ -209,7 +209,7 @@ It reports every problem it found, writes nothing and exits with 1 in the cases 
 | File | Purpose |
 | --- | --- |
 | `review-catalog/evaluation-profile.schema.json`, `evaluation-exceptions.schema.json`, `evaluation-request.schema.json`, `evaluation-snapshot.schema.json` | The four contracts. The profile and the snapshot are now at version 1.1.0, the other two at 1.0.0 |
-| `scripts/review_profile.py` | A pure `resolve()` function and a thin command line: `resolve`, `verify`, `hash` |
+| `scripts/review_profile.py` | A pure `resolve()` function and a thin command line: `resolve`, `verify`, `hash`, and since plugin 0.5.0 `show`, which prints a snapshot in short form |
 | `scripts/review_catalog.py` | Its shared JSON loader also refuses repeated keys |
 | `review-catalog/examples/` | One illustrative set of inputs and the exact snapshot it must produce |
 | `tests/test_review_profile.py` | The checks below |

@@ -4,6 +4,7 @@ Usage:
   python scripts/review_profile.py resolve --organization P --request R --catalog C [--catalog C2 ...]
       [--scoped S] [--exceptions E] --output O
   python scripts/review_profile.py verify SNAPSHOT
+  python scripts/review_profile.py show SNAPSHOT
   python scripts/review_profile.py hash FILE
   python scripts/review_profile.py hash --approval FILE
 
@@ -25,8 +26,8 @@ from pathlib import Path
 from dap.persistence import canonical_json, content_hash
 from review_catalog import CatalogError, integrity_problems, load_json, schema_problems
 from review_documents import (
-    RefusalError, content_id, document_problems, emit, id_problems, output_is_free, parse_timestamp,
-    render, report_refusal, write_new_file,
+    RefusalError, content_id, document_problems, emit, exception_label, id_problems, output_is_free,
+    parse_timestamp, render, report_refusal, text_or_json, write_new_file,
 )
 
 SNAPSHOT_VERSION = "1.1.0"
@@ -723,6 +724,163 @@ def verify(snapshot):
     return snapshot["snapshot_id"]
 
 
+def _as_list(value):
+    """Return a value as a list: None as no items, a list as it is, and any other value as one item."""
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
+
+
+def _names(names):
+    """Return names joined with commas, or 'nobody' when the list is empty."""
+    return ", ".join(text_or_json(name) for name in names) or "nobody"
+
+
+def _field_line(label, definition, key):
+    """Return the line of one definition field, or no line when the field is absent."""
+    value = definition.get(key)
+    return [] if value is None else [f"  {label}: {text_or_json(value)}"]
+
+
+def _flag_words(entry, *before):
+    """Return the words after a ref: enforcement, severity when set, the given words, then the flags that are true."""
+    words = [entry["enforcement"], *([entry["severity"]] if entry["severity"] else []), *before]
+    words += [label for flag, label in (("human_review", "human review"), ("waivable", "waivable")) if entry[flag]]
+    return ", ".join(words)
+
+
+def _option_text(option):
+    """Return an option as 'OPT-001 Monolith', or as JSON when it is not an object with an id or a title."""
+    if not isinstance(option, dict):
+        return text_or_json(option)
+    parts = [text_or_json(option[key]) for key in ("id", "title") if option.get(key) is not None]
+    return " ".join(parts) or text_or_json(option)
+
+
+def _expected_text(entry, definition):
+    """Return the expected option with its title, or the expected value as it is when no option has its id."""
+    match = next((item for item in _as_list(definition.get("options"))
+                  if isinstance(item, dict) and item.get("id") == entry["expected"]), None)
+    return entry["expected"] if match is None else _option_text(match)
+
+
+def _condition_lines(condition):
+    """Return one condition with its answer: who gave it, a note when that person may not answer, and what it cites."""
+    text = text_or_json(condition["text"])
+    answer = condition["determination"]
+    if answer is None:
+        return [f"  condition: {text} => no answer"]
+    note = "" if answer["authorized"] else ", not authorized to answer"
+    lines = [f"  condition: {text} => {text_or_json(answer['value'])} ({text_or_json(answer['decided_by'])}{note})"]
+    if answer["evidence"]:
+        lines.append("    cites: " + "; ".join(text_or_json(item) for item in answer["evidence"]))
+    return lines
+
+
+def _input_line(label, document, versioned=True):
+    """Return one INPUT line: the id, the version when the schema has one, the status and the content hash."""
+    version = f" {document['version']}" if versioned else ""
+    return f"INPUT {label} {document['id']}{version}, {document['status']}, {document['content_hash']}"
+
+
+def _input_lines(inputs):
+    """Return one INPUT line per document the resolution read, in schema order; absent optional documents get none."""
+    lines = [_input_line("organization_profile", inputs["organization_profile"])]
+    if inputs["scoped_profile"] is not None:
+        lines.append(_input_line("scoped_profile", inputs["scoped_profile"]))
+    if inputs["exceptions"] is not None:
+        lines.append(_input_line("exceptions", inputs["exceptions"], versioned=False))
+    lines.append(_input_line("request", inputs["request"], versioned=False))
+    return lines + [_input_line("catalog", catalog) for catalog in inputs["catalogs"]]
+
+
+def _exception_lines(exception, permits=False):
+    """Return the exception line of a rule or an area, or no line when no exception is in effect."""
+    if exception is None:
+        return []
+    line = f"  exception: {exception_label(exception)}"
+    if permits and exception.get("permitted_option") is not None:
+        line += f", permits {text_or_json(exception['permitted_option'])}"
+    return [line]
+
+
+def _rule_lines(entry):
+    """Return the lines of one rule: its header, statement, evidence, conditions and exception."""
+    definition = entry["definition"]
+    lines = [f"RULE {entry['ref']}: {_flag_words(entry, entry['applicability'])}"]
+    lines += _field_line("statement", definition, "statement")
+    lines += [f"  evidence: {text_or_json(item)}" for item in _as_list(definition.get("evidence"))]
+    lines += [line for condition in entry["conditions"] for line in _condition_lines(condition)]
+    return lines + _exception_lines(entry["exception"])
+
+
+def _area_lines(entry):
+    """Return the lines of one decision area: its header, title, expected option, options and exception."""
+    definition = entry["definition"]
+    lines = [f"AREA {entry['ref']}: {_flag_words(entry)}"]
+    lines += _field_line("title", definition, "title")
+    lines.append(f"  expected: {_expected_text(entry, definition)}")
+    options = _as_list(definition.get("options"))
+    if options:
+        lines.append("  options: " + "; ".join(_option_text(option) for option in options))
+    return lines + _exception_lines(entry["exception"], permits=True)
+
+
+def _override_line(item):
+    """Return one change made by a scope, with its rationale when it has one."""
+    rationale = "" if item["rationale"] is None else f" ({text_or_json(item['rationale'])})"
+    return (f"CHANGED BY SCOPE {item['ref']} {item['field']}: {text_or_json(item['organization'])} => "
+            f"{text_or_json(item['scoped'])}{rationale}")
+
+
+def snapshot_lines(snapshot):
+    """Return the lines that show prints for a verified snapshot: what is in force, how strict it is and who decided.
+
+    Args:
+        snapshot: A parsed snapshot document that has passed verify().
+
+    Returns:
+        The lines in print order. A line may still hold line breaks from the document; emit() escapes them.
+    """
+    authorities, submission, gate = snapshot["authorities"], snapshot["submission"], snapshot["gate"]
+    limits = [f"{severity} {gate['advisory_limits'][severity]}" for severity in SEVERITIES
+              if severity in gate["advisory_limits"]]
+    lines = [
+        f"SNAPSHOT {snapshot['snapshot_id']}",
+        f"AUTHORITY {snapshot['authority']}",
+        f"AS OF {snapshot['as_of']}",
+        f"SCOPE {snapshot['scope_id']}",
+        f"SUBMISSION {submission['submission_id']}, revision {submission['baseline_revision']}, "
+        f"baseline_hash {submission['baseline_hash']}",
+        *_input_lines(snapshot["inputs"]),
+        f"MAY DECIDE applicability: {_names(authorities['applicability'])}; "
+        f"exceptions: {_names(authorities['exceptions'])}; reviews: {_names(authorities['reviews'])}",
+        "ADVISORY LIMITS " + (", ".join(limits) or "none"),
+    ]
+    for entry in snapshot["rules"]:
+        lines += _rule_lines(entry)
+    for entry in snapshot["decision_areas"]:
+        lines += _area_lines(entry)
+    lines += [_override_line(item) for item in snapshot["overrides"]]
+    for item in snapshot["exceptions_not_applied"]:
+        lines.append(f"EXCEPTION NOT APPLIED {item['id']} for {item['target']}: {'; '.join(item['reasons'])}")
+    lines.append(f"NOT SELECTED {len(snapshot['unselected'])} other catalog entries")
+    return lines
+
+
+def _command_show(args):
+    """Print a snapshot in short form. A snapshot that does not verify prints nothing on standard output."""
+    snapshot = load_json(args.snapshot)
+    try:
+        verify(snapshot)
+    except ResolutionError as exc:
+        report_refusal(exc, "REFUSED: snapshot does not verify")
+        return 1
+    for line in snapshot_lines(snapshot):
+        emit(sys.stdout, line)
+    return 0
+
+
 def _command_resolve(args):
     """Resolve the given documents and write the snapshot to a new file."""
     output = output_is_free(Path(args.output))
@@ -775,6 +933,9 @@ def _parser():
     verify_cmd = commands.add_parser("verify", help="check a snapshot's schema and snapshot_id")
     verify_cmd.add_argument("snapshot", help="snapshot JSON")
     verify_cmd.set_defaults(handler=_command_verify)
+    show_cmd = commands.add_parser("show", help="print a verified snapshot in short, readable form")
+    show_cmd.add_argument("snapshot", help="snapshot JSON")
+    show_cmd.set_defaults(handler=_command_show)
     hash_cmd = commands.add_parser("hash", help="print the content hash used for pinning")
     hash_cmd.add_argument("file", help="JSON file")
     hash_cmd.add_argument("--approval", action="store_true", help="print the approval hash of a profile")

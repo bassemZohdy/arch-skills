@@ -93,12 +93,6 @@ When an evaluation profile is provided, follow the create or update section of
 `review-catalog/workflow.md` in this package. Read the rules from a resolved snapshot
 before choosing between alternatives, and do not copy them. A later review through
 arch-review uses the same profile and catalog.
-
-To change a submission that has no DAP process records, follow the update section
-instead of the workflow steps below that create or evaluate such records. Do not add
-process records, a selection table or a shared context to the submission, and do not
-convert it to arc42. Give the change record, the open questions and the names that the
-handoff needs in your answer.
 <!-- needs-scripts:end -->
 
 ## Discovery specialist routing
@@ -112,6 +106,14 @@ Reconcile claims with observations before create/update; neither discovery
 mode authorizes silent modification of an accepted baseline.
 
 ## Workflow
+
+<!-- needs-scripts:start -->
+To change a submission under an evaluation profile when it has no DAP process records,
+follow the update section of `review-catalog/workflow.md` instead of the steps below that
+create or evaluate such records. Do not add process records, a selection table or a
+shared context to the submission, and do not convert it to arc42. Give the change record,
+the open questions and the names that the handoff needs in your answer.
+<!-- needs-scripts:end -->
 
 1. Select interview, create or update from the user's requested outcome. Read
    `references/workflow-modes.md` for the selected mode and its stopping boundary.
