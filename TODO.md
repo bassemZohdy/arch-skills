@@ -94,6 +94,9 @@ Open tasks are not implemented, and nothing here is approved governance policy.
 - [ ] Reassess host activation and routing of the new specialists, especially
   against `arch-doc`, `arch-migration`, `arch-orchestrator` and
   `arch-governance` to detect duplication or inappropriate skill activation.
+  A first [trial](docs/audits/2026-12-25-skill-choice-trial.md) found no mix-up among the 36 descriptions. With the
+  default set, two of three models often chose no skill for a single task, such as recovering an architecture from code.
+  Still open: the 36 skills in a real host, and the decision on the proposals of the trial.
 
 ## Live model and host integration
 

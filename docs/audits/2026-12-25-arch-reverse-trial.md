@@ -111,8 +111,9 @@ decides whether and when.
 
 - One run per project, with one model and the advice of a stronger one. That says nothing about how reliably a run
   succeeds.
-- The runs were pointed at the skill, so nothing here shows whether a host picks it on its own. There was no run without
-  the skill either. How much of the result comes from the skill is unknown.
+- The runs were pointed at the skill, so nothing here shows whether a host picks it on its own. The
+  [trial of skill choice](2026-12-25-skill-choice-trial.md) looks at that. There was no run without the skill either. How
+  much of the result comes from the skill is unknown.
 - The three programs are well known. The model may have known where to look, even though each claim cites a file.
 - Every expected link was found, so the list was too easy to show where the skill stops working.
 - No project is a service with deployment files, a database or messages between services, and none has documents that
