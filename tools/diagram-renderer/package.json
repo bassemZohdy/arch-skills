@@ -3,6 +3,6 @@
   "private": true,
   "description": "Pinned Mermaid CLI for the manual diagram renderer workflow; Dependabot tracks it here.",
   "devDependencies": {
-    "@mermaid-js/mermaid-cli": "11.17.0"
+    "@mermaid-js/mermaid-cli": "12.2.0"
   }
 }
