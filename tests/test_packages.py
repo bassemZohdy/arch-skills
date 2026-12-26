@@ -344,6 +344,13 @@ ORCHESTRATOR_LIVE_DESCRIPTION = (
     'goals start with a requirements interview; focused artifact requests route to the relevant specialist, '
     'including arch-diagrams for diagram-first work. Route process audits to arch-evaluate and design-quality '
     'reviews to arch-review."')
+ARCH_REVIEW_LIVE_DESCRIPTION = (
+    'description: "Review architecture design fitness across patterns, quality attributes, trade-offs, risks and '
+    'technical debt. Use for architecture reviews, design reviews, board assessments, quality-attribute analysis '
+    'and specialist review routing, including focused diagram consistency reviews through arch-diagrams. Use '
+    'arch-evaluate for Deterministic Architecture Process completeness and artifact evidence."')
+# The live directory edition keeps the earlier description of each reworded entry point.
+LIVE_DESCRIPTIONS = {"arch-orchestrator": ORCHESTRATOR_LIVE_DESCRIPTION, "arch-review": ARCH_REVIEW_LIVE_DESCRIPTION}
 
 
 class EntryDescriptionTests(unittest.TestCase):
@@ -367,12 +374,15 @@ class EntryDescriptionTests(unittest.TestCase):
         return skill_file.read_text(encoding="utf-8").splitlines()[2]
 
     def test_full_edition_has_the_source_description(self):
-        source = self.description_of(ROOT / "skills/arch-orchestrator/SKILL.md")
-        self.assertEqual(self.description_of(self.full / "skills/arch-orchestrator/SKILL.md"), source)
+        for name in LIVE_DESCRIPTIONS:
+            with self.subTest(skill=name):
+                source = self.description_of(ROOT / f"skills/{name}/SKILL.md")
+                self.assertEqual(self.description_of(self.full / f"skills/{name}/SKILL.md"), source)
 
     def test_directory_edition_keeps_the_earlier_description(self):
-        self.assertEqual(self.description_of(self.directory / "skills/arch-orchestrator/SKILL.md"),
-                         ORCHESTRATOR_LIVE_DESCRIPTION)
+        for name, live in LIVE_DESCRIPTIONS.items():
+            with self.subTest(skill=name):
+                self.assertEqual(self.description_of(self.directory / f"skills/{name}/SKILL.md"), live)
 
     def test_rewording_refuses_a_missing_phrase_and_names_the_skill(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -31,7 +31,7 @@ import build_packages  # noqa: E402
 ROOT = build_packages.ROOT
 PLUGINS = ROOT / "plugins"
 DIRECTORY = ROOT / "directory" / "claude"  # the Claude plugin directory edition (the listing at claude.ai)
-PLUGIN_VERSION = "0.5.1"  # bump on every change to a generated plugin; Codex caches installs by it
+PLUGIN_VERSION = "0.5.2"  # bump on every change to a generated plugin; Codex caches installs by it
 # The directory edition has its own version. The Claude plugin directory refuses any text change to a
 # live plugin automatically (a version bump alone counts), so bump this only when that edition's content
 # really changes, and expect an appeal. Rebuilding the full plugin must not move it.
@@ -218,6 +218,11 @@ ENTRY_REWORDS = {
          "architecture goals start with a requirements interview.",
          "Unspecified architecture goals start with a requirements interview; focused artifact requests route to "
          "the relevant specialist, including arch-diagrams for diagram-first work."),
+    ),
+    "arch-review": (
+        (" Also use when someone asks in plain words how good the design of a system is: where it will break or "
+         "stop scaling, what its weak points are, whether it is safe to build, or what to fix first.",
+         ""),
     ),
 }
 
