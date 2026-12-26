@@ -100,7 +100,8 @@ Open tasks are not implemented, and nothing here is approved governance policy.
   A second [trial](docs/audits/2026-12-26-skill-choice-program-trial.md) in a real program found no wrong choice either.
   With the default set, 10 of 36 plain requests reached the right skill, and 24 of 36 with the proposed description of
   `arch-orchestrator`.
-  Still open: the decision on the wording proposals of both trials, and other host programs.
+  Plugin 0.5.1 uses that description; the directory edition keeps the earlier one until its next planned update.
+  Still open: the decision on the other wording proposals of both trials, and other host programs.
 
 ## Live model and host integration
 

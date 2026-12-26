@@ -11,7 +11,7 @@ import unittest
 from dap_fixture import ROOT, make_project
 from test_skills import validate_skill, discover_skills, is_shared, resource_paths
 from build_packages import build, PUBLIC, review_tool_sources
-from build_plugin import remove_passages, strip_scripts
+from build_plugin import generate, remove_passages, reword_entries, strip_scripts
 from review_fixture import load as load_review, outcomes
 from unittest.mock import patch
 
@@ -336,6 +336,60 @@ class PassageAndStripTests(unittest.TestCase):
             self.assertNotIn(END, text, path)
             self.assertNotIn("review-catalog/", text, path)
             self.assertNotIn("scripts/review_", text, path)
+
+
+ORCHESTRATOR_LIVE_DESCRIPTION = (
+    'description: "Interview stakeholders, create solution architectures, or update existing baselines. '
+    'Use for end-to-end or multi-domain architecture, modernization and migration. Unspecified architecture '
+    'goals start with a requirements interview; focused artifact requests route to the relevant specialist, '
+    'including arch-diagrams for diagram-first work. Route process audits to arch-evaluate and design-quality '
+    'reviews to arch-review."')
+
+
+class EntryDescriptionTests(unittest.TestCase):
+    """The full plugin carries the source description of arch-orchestrator; the live directory edition keeps the earlier one."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory(prefix="entry-description-")
+        cls.root = Path(cls.temp.name)
+        cls.full = cls.root / "arch-skills"
+        cls.directory = cls.root / "solution-architecture-skills"
+        generate(cls.full, "arch-skills")
+        generate(cls.directory, "solution-architecture-skills")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
+    @staticmethod
+    def description_of(skill_file):
+        return skill_file.read_text(encoding="utf-8").splitlines()[2]
+
+    def test_full_edition_has_the_source_description(self):
+        source = self.description_of(ROOT / "skills/arch-orchestrator/SKILL.md")
+        self.assertEqual(self.description_of(self.full / "skills/arch-orchestrator/SKILL.md"), source)
+
+    def test_directory_edition_keeps_the_earlier_description(self):
+        self.assertEqual(self.description_of(self.directory / "skills/arch-orchestrator/SKILL.md"),
+                         ORCHESTRATOR_LIVE_DESCRIPTION)
+
+    def test_rewording_refuses_a_missing_phrase_and_names_the_skill(self):
+        with tempfile.TemporaryDirectory() as temp:
+            skills = Path(temp)
+            (skills / "arch-orchestrator").mkdir()
+            (skills / "arch-orchestrator/SKILL.md").write_text("---\ndescription: \"Other text.\"\n---\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "arch-orchestrator"):
+                reword_entries(skills)
+
+    def test_rewording_refuses_a_phrase_that_occurs_twice_and_names_the_skill(self):
+        source = self.description_of(ROOT / "skills/arch-orchestrator/SKILL.md")
+        with tempfile.TemporaryDirectory() as temp:
+            skills = Path(temp)
+            (skills / "arch-orchestrator").mkdir()
+            (skills / "arch-orchestrator/SKILL.md").write_text(f"---\n{source}\n{source}\n---\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "arch-orchestrator"):
+                reword_entries(skills)
 
 
 class CommittedPluginTests(unittest.TestCase):
