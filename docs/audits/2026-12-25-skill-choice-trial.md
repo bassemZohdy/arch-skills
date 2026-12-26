@@ -142,7 +142,7 @@ are untested.
   called the expected entry point, so their answers were not looked at.
 - The 36 skills were tested by description only. To test them in a host, its command-line program can be started so that
   it sees only the chosen skills. A first try with the three entry points failed because the login of that program had
-  expired.
+  expired. The [second trial](2026-12-26-skill-choice-program-trial.md) did it later.
 - The assistant that maintains the skills wrote the requests, the expectations and the wording, and counted the results.
 
 The next useful step is to repeat the host runs in a session that sees only these skills, once with the new wording and
