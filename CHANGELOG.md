@@ -4,6 +4,12 @@ Notable changes to this repository. Versions are the `version` of the generated 
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-27
+
+### Changed
+- `requirements.txt`, here and in the three entry points of the plugin, asks for PyYAML 6.0.5 or later. 6.0.5 repairs merge keys that 6.0.4 broke and limits how it reads base-60 numbers (CVE-2026-142207). It replaces the Dependabot update, which could not rebuild the plugin's copies.
+- The diagram renderer, which only checks this repository's diagrams, uses Mermaid CLI 12.2.0.
+
 ## [0.5.2] - 2026-12-26
 
 ### Changed
