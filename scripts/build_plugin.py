@@ -31,7 +31,7 @@ import build_packages  # noqa: E402
 ROOT = build_packages.ROOT
 PLUGINS = ROOT / "plugins"
 DIRECTORY = ROOT / "directory" / "claude"  # the Claude plugin directory edition (the listing at claude.ai)
-PLUGIN_VERSION = "0.5.0"  # bump on every change to a generated plugin; Codex caches installs by it
+PLUGIN_VERSION = "0.5.1"  # bump on every change to a generated plugin; Codex caches installs by it
 # The directory edition has its own version. The Claude plugin directory refuses any text change to a
 # live plugin automatically (a version bump alone counts), so bump this only when that edition's content
 # really changes, and expect an appeal. Rebuilding the full plugin must not move it.
@@ -207,14 +207,54 @@ DIRECTORY_REWORDS = {
 }
 
 
+# Entry-point descriptions. The Claude plugin directory refuses text changes to a live plugin, so the
+# live edition keeps the earlier wording of this changed part (the pair maps source text to live text).
+# When that edition is next updated on purpose, delete this mapping, reword_entries and their tests.
+ENTRY_REWORDS = {
+    "arch-orchestrator": (
+        ("Also use for a single architecture task, which it routes to the relevant specialist: recover the "
+         "architecture of an existing system from its code or deployment files, write architecture documentation "
+         "or ADRs, draw architecture diagrams, or draft governance rules for architecture decisions. Unspecified "
+         "architecture goals start with a requirements interview.",
+         "Unspecified architecture goals start with a requirements interview; focused artifact requests route to "
+         "the relevant specialist, including arch-diagrams for diagram-first work."),
+    ),
+}
+
+
+def replace_once(text: str, pairs, label: str) -> str:
+    """Replace each (expected, replacement) pair in text; every expected text must occur exactly once.
+
+    Args:
+        text: The document to reword.
+        pairs: Sequence of (expected, replacement) strings, applied in order.
+        label: The skill or specialist name, used in the error message.
+
+    Returns:
+        The reworded text.
+
+    Raises:
+        ValueError: When an expected text is missing or occurs more than once, so no other text ships silently.
+    """
+    for expected, replacement in pairs:
+        found = text.count(expected)
+        if found != 1:
+            raise ValueError(f"{label}: expected text found {found} times, not once: {expected[:60]!r}")
+        text = text.replace(expected, replacement)
+    return text
+
+
 def reword_for_directory(library: Path) -> None:
     for name, pairs in DIRECTORY_REWORDS.items():
         path = library / name / "instructions.md"
-        text = path.read_text(encoding="utf-8")
-        for old, new in pairs:
-            assert old in text, f"{name}: expected text not found: {old}"
-            text = text.replace(old, new)
-        path.write_text(text, encoding="utf-8", newline="\n")
+        path.write_text(replace_once(path.read_text(encoding="utf-8"), pairs, name), encoding="utf-8", newline="\n")
+
+
+def reword_entries(skills_dir: Path) -> None:
+    """Reword the entry-point SKILL.md files of the live edition as ENTRY_REWORDS gives them."""
+    for name, pairs in ENTRY_REWORDS.items():
+        path = skills_dir / name / "SKILL.md"
+        path.write_text(replace_once(path.read_text(encoding="utf-8"), pairs, name), encoding="utf-8", newline="\n")
 
 
 def slim_specialists(skills_dir: Path) -> None:
@@ -235,6 +275,7 @@ def slim_specialists(skills_dir: Path) -> None:
             shutil.rmtree(holder / "references/specialists" / name)
             catalog[name] = {"instructions": f"../{name}/SKILL.md"}
     (holder / "package-catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8", newline="\n")
+    reword_entries(skills_dir)  # before the manifests are rewritten, so their hashes match the live text
     for skill in sorted(p for p in skills_dir.iterdir() if p.is_dir() and p.name != LIBRARY_HOLDER):
         shutil.rmtree(skill / "references/specialists")
         # The framework contract lives once, in LIBRARY_HOLDER; other skills point at it.

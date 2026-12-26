@@ -1,6 +1,6 @@
 ---
 name: arch-orchestrator
-description: "Interview stakeholders, create solution architectures, or update existing baselines. Use for end-to-end or multi-domain architecture, modernization and migration. Unspecified architecture goals start with a requirements interview; focused artifact requests route to the relevant specialist, including arch-diagrams for diagram-first work. Route process audits to arch-evaluate and design-quality reviews to arch-review."
+description: "Interview stakeholders, create solution architectures, or update existing baselines. Use for end-to-end or multi-domain architecture, modernization and migration. Also use for a single architecture task, which it routes to the relevant specialist: recover the architecture of an existing system from its code or deployment files, write architecture documentation or ADRs, draw architecture diagrams, or draft governance rules for architecture decisions. Unspecified architecture goals start with a requirements interview. Route process audits to arch-evaluate and design-quality reviews to arch-review."
 ---
 
 # Architecture authoring

@@ -4,8 +4,13 @@ Notable changes to this repository. Versions are the `version` of the generated 
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-26
+
 ### Added
 - `tests/test-default-activation.yaml` has eight more scenarios: six requests in a user's own words and two that need no entry point. The first three use the words of the skill descriptions, so they could not show that single tasks often reach no skill. `docs/audits/2026-12-26-skill-choice-program-trial.md` records a first live run.
+
+### Changed
+- The description of `arch-orchestrator` names the single tasks that it routes to a specialist: recover an architecture from code or deployment files, write documentation or decision records, draw diagrams, and draft governance rules. In a [trial](docs/audits/2026-12-26-skill-choice-program-trial.md) with the default set, plain requests reached the right skill in 24 of 36 runs, up from 10. The directory edition keeps the earlier description, so its text is unchanged.
 
 ## [0.5.0] - 2026-12-25
 
