@@ -153,6 +153,8 @@ Open tasks are not implemented, and nothing here is approved governance policy.
   with 0 errors (run 51238052074, `diagram-render-results` artifact, kept 14 days). It needed a
   puppeteer `--no-sandbox` setting because the Ubuntu runners block Chrome's sandbox. The CLI pin now
   lives in `tools/diagram-renderer/package.json`, so Dependabot tracks it.
+- Renewed 2026-12-27 after the update to Mermaid CLI 12.2.0: all 33 sources rendered with 0 errors
+  (run 52010552401).
 - Add equivalent pinned PlantUML and Draw.io renderer jobs only if those formats
   become required release evidence; the current static inventory covers all
   Mermaid sources.
