@@ -1,6 +1,6 @@
 ---
 name: arch-review
-description: "Review architecture design fitness across patterns, quality attributes, trade-offs, risks and technical debt. Use for architecture reviews, design reviews, board assessments, quality-attribute analysis and specialist review routing, including focused diagram consistency reviews through arch-diagrams. Use arch-evaluate for Deterministic Architecture Process completeness and artifact evidence."
+description: "Review architecture design fitness across patterns, quality attributes, trade-offs, risks and technical debt. Use for architecture reviews, design reviews, board assessments, quality-attribute analysis and specialist review routing, including focused diagram consistency reviews through arch-diagrams. Also use when someone asks in plain words how good the design of a system is: where it will break or stop scaling, what its weak points are, whether it is safe to build, or what to fix first. Use arch-evaluate for Deterministic Architecture Process completeness and artifact evidence."
 ---
 
 # Architecture Review

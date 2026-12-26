@@ -4,6 +4,11 @@ Notable changes to this repository. Versions are the `version` of the generated 
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-26
+
+### Changed
+- The description of `arch-review` also names plain questions about a design: where it will break or stop scaling, what its weak points are, whether it is safe to build, and what to fix first. In a [trial](docs/audits/2026-12-26-arch-review-description-trial.md), such requests reached the skill in 19 of 42 runs, up from 8. The directory edition keeps the earlier description, so its text is unchanged.
+
 ## [0.5.1] - 2026-12-26
 
 ### Added

@@ -101,7 +101,9 @@ Open tasks are not implemented, and nothing here is approved governance policy.
   With the default set, 10 of 36 plain requests reached the right skill, and 24 of 36 with the proposed description of
   `arch-orchestrator`.
   Plugin 0.5.1 uses that description; the directory edition keeps the earlier one until its next planned update.
-  Still open: the decision on the other wording proposals of both trials, and other host programs.
+  Plugin 0.5.2 does the same for `arch-review`, after a [trial](docs/audits/2026-12-26-arch-review-description-trial.md):
+  plain review requests reached it in 19 of 42 runs, up from 8, and never with the small model.
+  Still open: the decision on the other wording proposals of the trials, and other host programs.
 
 ## Live model and host integration
 
