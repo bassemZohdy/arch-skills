@@ -97,7 +97,10 @@ Open tasks are not implemented, and nothing here is approved governance policy.
   A first [trial](docs/audits/2026-12-25-skill-choice-trial.md) found no mix-up among the 36 descriptions. With the
   default set, two of three models often chose no skill for a single task, such as recovering an architecture from code.
   The requests in a user's own words that it proposed are now in `tests/test-default-activation.yaml`.
-  Still open: the 36 skills in a real host, and the decision on the two wording proposals of the trial.
+  A second [trial](docs/audits/2026-12-26-skill-choice-program-trial.md) in a real program found no wrong choice either.
+  With the default set, 10 of 36 plain requests reached the right skill, and 24 of 36 with the proposed description of
+  `arch-orchestrator`.
+  Still open: the decision on the wording proposals of both trials, and other host programs.
 
 ## Live model and host integration
 
